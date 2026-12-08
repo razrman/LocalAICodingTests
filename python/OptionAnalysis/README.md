@@ -5,7 +5,7 @@ Python option analysis for covered calls, with an optional LEAP diagonal (poor-m
 - **Default: covered call.** You own 100 shares per contract and sell short-dated OTM calls against them.
 - **`--leap`: LEAP diagonal.** The long side is an ITM LEAP call instead of shares. The LEAP chain is only fetched in this mode. (John's retirement account doesn't allow LEAPs to back covered calls, so this mode is off by default.)
 
-The short legs use Friday expirations, sold on the Wednesday or Thursday of the prior week. For each leg the script shows the three possible outcomes at expiration with model probabilities, a scenario table, and payoff charts.
+The script analyzes **one** short call: the following week's Friday expiration, sold on the Wednesday or Thursday of the prior week. It shows the three possible outcomes at expiration with model probabilities, a scenario table, and a payoff chart.
 Data comes from Yahoo Finance's option-chain endpoint.
 
 Part of [LocalAICodingTests](https://github.com/razrman/LocalAICodingTests), a set of projects for testing local AI coding models.
@@ -109,28 +109,27 @@ With these rules, the Dec 16 expiration was excluded because every strike near t
 
 Returns are income divided by that cost basis.
 
-## Schedule: Friday expirations, sold the prior week
+## Target: the following week's Friday expiration
 
-- Only **Friday** expirations are used. If Yahoo lists no Friday in a week but lists a **Thursday**, that Thursday is used and marked "holiday-shortened week". On TSLA this happens for Dec 24, 2026 (Christmas is Friday Dec 25) and Dec 31, 2026 (New Year's Day is Friday Jan 1). Monday and Wednesday expirations are skipped.
-- Each leg is sold on the **Wednesday** (`--sell-day wed`, default) or **Thursday** (`--sell-day thu`) of the week before the expiration week. That's 9 days (Wednesday) or 8 days (Thursday) before a Friday expiration.
-- A weekly expiration whose sell date is before today is skipped. For example, on Tue Dec 8 the Fri Dec 11 expiration is skipped because its sell date, Wed Dec 2, has passed.
-- The next `--weeks` (default 5) remaining weekly expirations become the legs.
-### Premiums: live for leg 1, estimated at sell time for later legs
+John (Dec 8, 2026): "Only do the analysis for the following week's Friday option. The multi week was from faulty premise in my original program." Earlier versions planned 5 weekly legs. Legs 2–5 were priced with today's quotes for expirations 2–6 weeks out, which overstated the premium you'd get when selling them about 9 days before expiry. The multi-week schedule, the Black-Scholes estimates for future legs, the weekly income table, the multi-week totals and the all-legs chart are removed.
 
-John noticed that the earlier 5-week total (about $29,000) was far above the roughly $2,000 per week he actually gets. The cause: legs 2–5 were priced with **today's** quotes for expirations 2–6 weeks out, but each of those calls is really sold on its own sell day, about 8–9 days before expiry.
+The script now analyzes exactly **one** short call, priced with its **live quote** (the quote-quality checks and replacement-strike logic still apply):
 
-- **Leg 1** (the next weekly expiration whose sell day is today or later this week) uses the **live quote** (mid and bid).
-- **Legs 2 onward** are **estimated at sell time (today's spot/IV)** with Black-Scholes:
-  - Time: from 4:00 PM ET on that leg's sell day to 4:00 PM ET on its expiration, i.e. (expiry − sell date) calendar days. That's 9 days for a Wednesday sale of a Friday expiration, and 8 days for a holiday-shortened Thursday expiration.
-  - Strike: the listed OTM strike nearest `spot × weeklyotm` (default 1.04). A tie goes to the higher strike.
-  - Spot: today's spot. r: `--rate` (default 4%).
-  - IV: the **lower** of (a) that leg's own expiration chain IV at that strike (solved from today's mid) and (b) leg 1's IV at its strike. Lower IV gives a lower premium, so this is the conservative choice. The output prints both candidates and which one was used.
-  - Bid-equivalent: the estimate × leg 1's live bid/mid ratio.
-- **Sanity check:** for leg 1, the Black-Scholes value at its own sell-time horizon is printed next to the live mid. For each later leg, the estimate is printed next to the live mid of leg 1's near-term (~9-day) call at the target strike. A deviation of more than 50% prints a warning.
+- Only **Friday** expirations are used. If Yahoo lists no Friday in a week but lists a **Thursday**, that Thursday is used and marked "holiday-shortened week" (on TSLA: Dec 24 and Dec 31, 2026).
+- The short call is sold on the **Wednesday** (`--sell-day wed`, default) or **Thursday** (`--sell-day thu`) of the week before the expiration week: 9 or 8 days before a Friday expiration.
+- **Run Monday–Thursday of week W:** target = the Friday of week W+1 (the following week).
+- **Run Friday–Sunday of week W:** the upcoming sell day is in week W+1, so target = the Friday of week W+2 (the next week after the upcoming sell day).
+- The output prints the rule used, the sell day and the target expiration. If the planned sell day has already passed (for example, run on Thursday with `--sell-day wed`), it says so; the premium is still today's live quote.
 
-### Weekly income
+| Run on | Target expiration (sell Wed) | Sell day |
+| --- | --- | --- |
+| Mon Dec 7 – Thu Dec 10, 2026 | Fri Dec 18, 2026 | Wed Dec 9 |
+| Fri Dec 11 – Sun Dec 13, 2026 | Thu Dec 24, 2026 (holiday-shortened week) | Wed Dec 16 |
+| Mon Dec 14 – Thu Dec 17, 2026 | Thu Dec 24, 2026 (holiday-shortened week) | Wed Dec 16 |
 
-A **Weekly income** table lists each leg's sell day, expiration, strike, days sell→expiry, premium per share, income for the position (mid and bid-equivalent) and the source (live quote or estimated at sell time). Below it is the **average weekly income**, which can be compared directly with a typical weekly premium. The contracts count is printed in the header (default **5 contracts = 500 shares**).
+## Income this week
+
+The **Income this week** block shows the premium for the position at mid and at bid, and the return on the cost basis (share cost, or LEAP cost in `--leap` mode) **for the week**. A secondary line gives a simple annualized figure (×52, assuming the same premium every week, not compounded). The contracts count is printed in the header (default **5 contracts = 500 shares**).
 
 ## Outcome zones at expiration
 
@@ -148,7 +147,7 @@ In `--leap` mode, zone 3 keeps the "Loss (short leg)" wording.
 - `P(S_T <= X) = N( (ln(X/S) - (r - σ²/2) T) / (σ √T) )`.
 - σ is the implied volatility solved with Black-Scholes from the selected contract's **mid** quote. If that fails, Yahoo's `impliedVolatility` is used.
 - r is `--rate` (default 4%). Dividends are ignored.
-- T is each leg's own holding period: from 4:00 PM ET on its **sell day** to 4:00 PM ET on its expiration (~8–9 days), for every leg. For leg 1 the premium is the live quote, which is priced over now→expiry; if the sell day is tomorrow, that's one day longer, so leg 1's risk-neutral EV can be slightly positive.
+- T is the holding period: from 4:00 PM ET on the **sell day** to 4:00 PM ET on the expiration (~8–9 days). The premium is the live quote, which is priced over now→expiry; if the sell day is tomorrow, that's one day longer, so the risk-neutral EV can be slightly positive.
 - The **1-sigma expected move** is `spot * σ * √T`, and the lognormal ±1σ range `spot * exp(±σ√T)` is also shown.
 - The **risk-neutral expected short-leg P/L** is `P - e^{rT} * BS_call`. It's about $0 by construction, because the premium is roughly the risk-neutral value of the expected payoff. Treat it as a pricing check, not a forecast.
 
@@ -157,39 +156,17 @@ In `--leap` mode, zone 3 keeps the "Loss (short leg)" wording.
 - Covered call: share P/L `(S - spot) * 100 * C`, combined = short + shares. Above K the combined result is flat at `(K - spot + P) * 100 * C`, the capped maximum.
 - LEAP mode: LEAP value change = Black-Scholes value of the LEAP at the scenario price, with its time to expiration reduced by the time from now to the short expiration, minus the LEAP's Black-Scholes value now. Both use the IV solved from the LEAP's mid. Because the LEAP's delta is below 1, the combined result can drift down as the stock rises far above K.
 
-**Summary:** a table per leg of the zone probabilities, 1σ move and risk-neutral EV, plus the average probabilities and the sum of the risk-neutral EVs.
+**Chart** (`--chart`, default on; `--no-chart` disables): one payoff chart is saved to `output/` next to the script, `payoff_covered_call.png` or `payoff_leap.png`. It plots the short-call P/L and the combined P/L against the underlying at expiration. The zones are shaded green, yellow and red and labeled with their probabilities. Dotted vertical lines mark spot, K and K+P.
 
-**Charts** (`--chart`, default on; `--no-chart` disables) are saved to `output/` next to the script:
-- `payoff_leg1_<mode>.png`: leg 1.
-- `payoff_all_legs_<mode>.png`: a grid of all legs.
+![Covered call payoff](docs/payoff_covered_call.png)
 
-`<mode>` is `covered_call` or `leap`. Each chart plots the short-call P/L and the combined P/L against the underlying at expiration. The zones are shaded green, yellow and red and labeled with their probabilities. Dotted vertical lines mark spot, K and K+P.
+### Result on Tue Dec 8, 2026 (TSLA, covered-call mode, 5 contracts)
 
-![Leg 1 covered call payoff](docs/payoff_leg1_covered_call.png)
+Spot $364.70. Run on Tuesday (Mon–Thu), so the target is the following week's Friday, **Fri Dec 18, 2026**, sold **Wed Dec 9**. Selected $380 call (1.04 × spot = $379.29): mid $7.03, bid $7.00.
 
-### Result on Dec 8, 2026 (TSLA, after the close, covered-call mode, Friday schedule, 5 contracts)
-
-Spot $364.70, target strike 1.04 × spot = $379.29 → $380.
-
-```text
-Weekly income (5 contracts, if the short call expires worthless):
-  Leg  Sell on      Expires       Strike Days  Premium/sh  Income (mid)  Income (bid)  Source
-    1  Wed Dec 09  Fri Dec 18     380    9        7.03        $3,512        $3,500  live quote
-    2  Wed Dec 16  Thu Dec 24     380    8        5.17        $2,584        $2,575  estimated at sell time (today's spot/IV)
-    3  Wed Dec 23  Thu Dec 31     380    8        4.71        $2,353        $2,345  estimated at sell time (today's spot/IV)
-    4  Wed Dec 30  Fri Jan 08     380    9        5.28        $2,641        $2,632  estimated at sell time (today's spot/IV)
-    5  Wed Jan 06  Fri Jan 15     380    9        5.12        $2,558        $2,549  estimated at sell time (today's spot/IV)
-  Average weekly income: $2,730 mid, $2,720 bid-equivalent (5 contracts)
-```
-
-5-week total: **$13,649** mid (was $29,412 when every leg used today's longer-dated quote), 7.5% of the $182,350 share cost basis (500 shares). Average zone probabilities: Zone 1 worthless 71.5%, Zone 2 partial 6.0%, Zone 3 called away / opportunity cost 22.5%.
-
-Compared with John's roughly $2,000 per week, the average of $2,730 is still about 36% higher. Likely reasons:
-- **Strike distance.** The default target is 4% OTM ($380, 4.2% above spot). With `--weeklyotm 1.055` the legs use the $385 strike (5.6% OTM), and the average falls to **$2,071** mid / $2,034 bid-equivalent, close to $2,000. With `--weeklyotm 1.07` ($390, 6.9% OTM) it's $1,521.
-- **Leg 1 is a live quote with 10 days to expiry** (today is Tuesday; it would be sold Wednesday). Its Black-Scholes value at 9 days is $6.43 vs the live $7.03 (−8%). Leg 1 alone is $3,512.
-- **Holiday weeks** (Dec 24, Dec 31) have only 8 days sell→expiry, so their estimates are lower.
-- Later legs use the lower chain IV of their own expiration (47–50% vs leg 1's 53.6%), which already trims them.
-- If the ~$2,000 is net of buybacks (rolling before expiry) rather than the full premium kept at expiry, it would be lower than the gross premium shown here.
+- Income this week if the call expires worthless: **$3,512** mid, **$3,500** bid.
+- Return on the $182,350 share cost for the week: **1.93%** mid, 1.92% bid. Simple annualized (×52): 100.2% mid.
+- Zone probabilities: worthless 69.8%, partial 7.1%, called away / opportunity cost 23.1%.
 
 ## Momentum / fear-&-greed heuristic
 
