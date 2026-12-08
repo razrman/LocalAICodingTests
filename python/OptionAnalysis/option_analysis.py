@@ -20,6 +20,7 @@ Data source: Yahoo's v7 options endpoint with the cookie + crumb flow (direct re
 """
 import argparse
 import datetime as dt
+import json
 import math
 import os
 import sys
@@ -81,6 +82,38 @@ def parse_args():
                    help="save payoff chart PNGs to the output folder (default on; --no-chart disables)")
     o.add_argument('--output-dir', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'output'),
                    help="folder for chart PNGs (default ./output next to the script)")
+    r = p.add_argument_group('roll recommendation for an open short call')
+    r.add_argument('--current-strike', type=float, help="strike of the open short call")
+    r.add_argument('--current-expiry', help="expiration of the open short call, YYYY-MM-DD")
+    r.add_argument('--current-premium', type=float, help="alias for --sell-premium")
+    r.add_argument('--sell-date', help="date the open short call was sold, YYYY-MM-DD")
+    r.add_argument('--sell-spot', type=float, help="stock price when the open short call was sold")
+    r.add_argument('--sell-premium', type=float, help="premium per share received for the open short call")
+    r.add_argument('--positions', help="positions JSON file (default: positions.json next to the script, if it exists)")
+    r.add_argument('--as-of-day', choices=['mon', 'tue', 'wed', 'thu', 'fri'],
+                   help="decision day for the roll rules (default: today's weekday)")
+    r.add_argument('--roll-threshold', type=float, default=0.50,
+                   help="roll now if the buyback ask is at most this many dollars (default 0.50)")
+    r.add_argument('--roll-pct', type=float, default=0.10,
+                   help="roll now if the buyback ask is at most this fraction of the original premium (default 0.10)")
+    r.add_argument('--near-strike', type=float, default=0.03,
+                   help="'near the strike' if spot is within this fraction below the strike (default 0.03)")
+    r.add_argument('--roll-delta', type=float, default=0.30,
+                   help="'near the strike' if the call delta is at least this (default 0.30)")
+    r.add_argument('--record', action='store_true',
+                   help="append the suggested next-week call to the positions file (default: only print it)")
+    m = p.add_argument_group('momentum / fear-&-greed heuristic')
+    m.add_argument('--momentum', action=argparse.BooleanOptionalAction, default=True,
+                   help="compute the 0-100 momentum score (default on; --no-momentum disables)")
+    m.add_argument('--greed-otm-bump', type=float, default=0.02,
+                   help="extra OTM distance (fraction of spot) suggested when the score is Extreme Greed (default 0.02)")
+    m.add_argument('--momentum-adjust', action='store_true',
+                   help="apply the suggested OTM bump to the short-leg target strike (default: suggest only)")
+    st = p.add_argument_group('stop-loss check on the open short call')
+    st.add_argument('--stop-pct', type=float, default=180,
+                    help="stop level: current buyback ask as %% of original premium (default 180; 0 = off)")
+    st.add_argument('--stop-delta', type=float, default=0.60,
+                    help="confirmation: call delta at least this (default 0.60)")
     return p.parse_args()
 
 
@@ -587,6 +620,602 @@ def make_charts(legs, spot, a, leap_mode, outdir):
     return paths
 
 
+
+# ---------------- roll recommendation for an open short call ----------------
+
+def bs_delta_call(S, K, T, r, sigma, q=0.0):
+    if T <= 0 or sigma <= 0:
+        return 1.0 if S > K else 0.0
+    d1 = (math.log(S / K) + (r - q + 0.5 * sigma * sigma) * T) / (sigma * math.sqrt(T))
+    return math.exp(-q * T) * norm_cdf(d1)
+
+
+DAY_INDEX = {'mon': 0, 'tue': 1, 'wed': 2, 'thu': 3, 'fri': 4, 'sat': 5, 'sun': 6}
+
+
+def load_positions(a):
+    """Open short calls from --positions file and/or --current-* flags (flags win if both given)."""
+    positions = []
+    path = a.positions
+    if path is None:
+        default = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'positions.json')
+        path = default if os.path.exists(default) else None
+    if path:
+        try:
+            with open(path) as f:
+                data = json.load(f)
+            items = data.get('positions', data) if isinstance(data, dict) else data
+            for it in items:
+                positions.append(dict(it, source=os.path.basename(path)))
+        except (OSError, ValueError) as e:
+            print(f"WARNING: could not read positions file {path}: {e}", file=sys.stderr)
+    if a.current_strike is not None or a.current_expiry is not None:
+        if a.current_strike is None or a.current_expiry is None:
+            print("WARNING: --current-strike and --current-expiry must be given together; ignoring.", file=sys.stderr)
+        else:
+            positions = [p for p in positions if p.get('ticker', a.ticker).upper() != a.ticker.upper()]
+            positions.append({'ticker': a.ticker, 'strike': a.current_strike, 'expiry': a.current_expiry,
+                              'contracts': a.contracts, 'sell_date': a.sell_date, 'sell_spot': a.sell_spot,
+                              'sell_premium': a.sell_premium if a.sell_premium is not None else a.current_premium,
+                              'source': 'command line'})
+    return positions
+
+
+def decision_day(a, today_et):
+    if a.as_of_day:
+        return a.as_of_day
+    wd = today_et.weekday()
+    return ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][wd]
+
+
+def days_to_thursday(day):
+    """Calendar days from the decision day to Thursday of the same week (0 if Thursday or later)."""
+    return max(0, 3 - DAY_INDEX[day])
+
+
+def next_weekly_after(exp_dates, d):
+    for w in weekly_expirations(exp_dates):
+        if w['date'] > d:
+            return w
+    return None
+
+
+
+# ---------------- momentum / "fear & greed" heuristic (0 = extreme fear, 100 = extreme greed) ----------------
+
+# Weights (relative; normalized to sum to 1). Tweak here.
+MOMENTUM_WEIGHTS = {
+    'rsi14': 0.15,
+    'sma20': 0.10,
+    'sma50': 0.10,
+    'sma200': 0.05,
+    'ret5': 0.10,
+    'ret20': 0.10,
+    'macd': 0.10,
+    'high52': 0.10,
+    'iv_premium': 0.10,
+    'pc_volume': 0.05,
+    'pc_oi': 0.05,
+}
+CHART_URLS = ['https://query1.finance.yahoo.com/v8/finance/chart/',
+              'https://query2.finance.yahoo.com/v8/finance/chart/']
+
+
+def clamp(x, lo=0.0, hi=100.0):
+    return max(lo, min(hi, x))
+
+
+def scale(x, bearish, bullish):
+    """Linear map: x == bearish → 0, x == bullish → 100 (works in either direction)."""
+    if bullish == bearish:
+        return 50.0
+    return clamp((x - bearish) / (bullish - bearish) * 100.0)
+
+
+def fetch_history(s, ticker, crumb):
+    problems = []
+    for base in CHART_URLS:
+        try:
+            r = s.get(base + ticker, params={'range': '1y', 'interval': '1d', 'crumb': crumb}, timeout=30)
+            data = r.json()
+        except (requests.RequestException, ValueError) as e:
+            problems.append(f"{base}: {e}")
+            continue
+        res = (data.get('chart') or {}).get('result')
+        if r.status_code == 200 and res:
+            res = res[0]
+            q = res['indicators']['quote'][0]
+            adj = (res['indicators'].get('adjclose') or [{}])[0].get('adjclose')
+            closes = adj if adj and all(v is not None for v in adj) else q.get('close')
+            rows = [(t, c, h) for t, c, h in zip(res['timestamp'], closes, q.get('high')) if c is not None]
+            return [c for _, c, _ in rows], [h if h is not None else c for _, c, h in rows]
+        problems.append(f"{base}: HTTP {r.status_code}")
+    raise YahooError("Could not fetch price history. " + " | ".join(problems))
+
+
+def sma(vals, n):
+    return sum(vals[-n:]) / n if len(vals) >= n else None
+
+
+def ema_series(vals, n):
+    k = 2 / (n + 1)
+    out, e = [], None
+    for v in vals:
+        e = v if e is None else v * k + e * (1 - k)
+        out.append(e)
+    return out
+
+
+def rsi(closes, n=14):
+    if len(closes) <= n:
+        return None
+    gains, losses = [], []
+    for i in range(1, len(closes)):
+        d = closes[i] - closes[i - 1]
+        gains.append(max(d, 0))
+        losses.append(max(-d, 0))
+    ag, al = sum(gains[:n]) / n, sum(losses[:n]) / n
+    for g, l in zip(gains[n:], losses[n:]):
+        ag = (ag * (n - 1) + g) / n
+        al = (al * (n - 1) + l) / n
+    if al == 0:
+        return 100.0
+    return 100 - 100 / (1 + ag / al)
+
+
+def macd_hist(closes):
+    if len(closes) < 35:
+        return None, None
+    m = [a - b for a, b in zip(ema_series(closes, 12), ema_series(closes, 26))]
+    sig = ema_series(m, 9)
+    h = [a - b for a, b in zip(m, sig)]
+    return h[-1], h[-1] - h[-2]
+
+
+def realized_vol(closes, n=20):
+    if len(closes) <= n:
+        return None
+    rets = [math.log(closes[i] / closes[i - 1]) for i in range(len(closes) - n, len(closes))]
+    mu = sum(rets) / n
+    var = sum((x - mu) ** 2 for x in rets) / (n - 1)
+    return math.sqrt(var) * math.sqrt(252)
+
+
+def atm_iv_and_pc(s, ticker, crumb, exp_dates, spot, today, now_et):
+    """ATM IV (avg of ATM call & put mid-implied) and put/call volume & OI ratios from the next 2 weekly expirations."""
+    weekly = [w for w in weekly_expirations(exp_dates) if w['date'] >= today][:2]
+    ivs = []
+    pv = cv = poi = coi = 0.0
+    used = []
+    for w in weekly:
+        try:
+            ch = fetch_chain(s, ticker, crumb, w['unix'])
+        except YahooError:
+            continue
+        opt = (ch.get('options') or [{}])[0]
+        calls, puts = opt.get('calls') or [], opt.get('puts') or []
+        T = years_between(now_et, expiry_moment(w['date']))
+        for side in (calls, puts):
+            if not side:
+                continue
+            k = min(side, key=lambda x: abs(x['strike'] - spot))
+            m = mid_price(k)
+            if m and T > 0:
+                if side is calls:
+                    iv = implied_vol(m, spot, k['strike'], T, 0.04)
+                else:
+                    # put via put-call parity: C = P + S e^{-qT} - K e^{-rT}
+                    c_equiv = m + spot - k['strike'] * math.exp(-0.04 * T)
+                    iv = implied_vol(c_equiv, spot, k['strike'], T, 0.04)
+                if iv:
+                    ivs.append(iv)
+        pv += sum(x.get('volume') or 0 for x in puts)
+        cv += sum(x.get('volume') or 0 for x in calls)
+        poi += sum(x.get('openInterest') or 0 for x in puts)
+        coi += sum(x.get('openInterest') or 0 for x in calls)
+        used.append(w['date'])
+    return (sum(ivs) / len(ivs) if ivs else None), (pv / cv if cv else None), (poi / coi if coi else None), used
+
+
+def momentum_score(s, ticker, crumb, exp_dates, spot, today, now_et):
+    closes, highs = fetch_history(s, ticker, crumb)
+    last = closes[-1]
+    comps = []  # (key, description, raw text, score)
+
+    r = rsi(closes)
+    if r is not None:
+        comps.append(('rsi14', 'RSI(14)', f"{r:.1f}", clamp(r)))
+    for n, key in ((20, 'sma20'), (50, 'sma50'), (200, 'sma200')):
+        m = sma(closes, n)
+        if m:
+            pct = (last / m - 1) * 100
+            band = {20: 6, 50: 10, 200: 20}[n]
+            comps.append((key, f"Price vs {n}-day SMA", f"{pct:+.1f}% (SMA ${m:.2f})", scale(pct, -band, band)))
+    for n, key, band in ((5, 'ret5', 6), (20, 'ret20', 12)):
+        if len(closes) > n:
+            pct = (last / closes[-1 - n] - 1) * 100
+            comps.append((key, f"{n}-day return", f"{pct:+.1f}%", scale(pct, -band, band)))
+    h, slope = macd_hist(closes)
+    if h is not None:
+        base = 70 if h > 0 else 30
+        base += 15 if slope > 0 else -15
+        comps.append(('macd', 'MACD histogram', f"{h:+.2f}, {'rising' if slope > 0 else 'falling'}", clamp(base)))
+    hi = max([x for x in highs if x is not None] + [last])
+    dd = (last / hi - 1) * 100
+    comps.append(('high52', 'Distance from 52-week high', f"{dd:+.1f}% (high ${hi:.2f})", scale(dd, -30, 0)))
+
+    iv, pcv, pcoi, used = atm_iv_and_pc(s, ticker, crumb, exp_dates, spot, today, now_et)
+    rv = realized_vol(closes)
+    if iv and rv:
+        prem = (iv / rv - 1) * 100
+        comps.append(('iv_premium', 'ATM IV vs 20-day realized vol', f"IV {iv * 100:.1f}% / RV {rv * 100:.1f}% ({prem:+.0f}%)",
+                      scale(prem, 60, -30)))
+    if pcv:
+        comps.append(('pc_volume', 'Put/call volume (next 2 weekly)', f"{pcv:.2f}", scale(pcv, 1.3, 0.5)))
+    if pcoi:
+        comps.append(('pc_oi', 'Put/call open interest (next 2 weekly)', f"{pcoi:.2f}", scale(pcoi, 1.5, 0.6)))
+
+    wsum = sum(MOMENTUM_WEIGHTS[k] for k, *_ in comps)
+    score = sum(MOMENTUM_WEIGHTS[k] * sc for k, _, _, sc in comps) / wsum if wsum else 50.0
+    label = momentum_label(score)
+    ret5 = (last / closes[-6] - 1) * 100 if len(closes) > 5 else 0
+    stabilizing = (slope is not None and slope > 0) and ret5 > -1
+    return {'score': score, 'label': label, 'components': comps, 'stabilizing': stabilizing,
+            'macd_slope': slope, 'ret5': ret5, 'history_days': len(closes),
+            'sma5': sma(closes, 5), 'last_close': last}
+
+
+def momentum_label(score):
+    if score < 20:
+        return 'Extreme Fear'
+    if score < 40:
+        return 'Fear'
+    if score < 60:
+        return 'Neutral'
+    if score < 80:
+        return 'Greed'
+    return 'Extreme Greed'
+
+
+def covered_call_read(m, a):
+    lab = m['label']
+    if lab in ('Extreme Fear', 'Fear'):
+        if m['stabilizing']:
+            return ("favorable for selling covered calls (weak but stabilizing momentum); normal OTM target", 0.0, False)
+        return ("favorable for premium, but trend still falling; normal OTM target, watch the downside on the shares", 0.0, False)
+    if lab == 'Neutral':
+        return ("favorable for selling covered calls; normal OTM target", 0.0, False)
+    if lab == 'Greed':
+        return (f"uptrend: somewhat higher called-away risk; consider a slightly farther OTM strike "
+                f"(+{a.greed_otm_bump * 100:.0f}% of spot)", a.greed_otm_bump / 2, False)
+    return (f"strong uptrend / greed: higher called-away risk; suggest a farther OTM strike "
+            f"(+{a.greed_otm_bump * 100:.0f}% of spot) or skipping a week", a.greed_otm_bump, True)
+
+
+def print_momentum(m, a):
+    print(f"Momentum / fear-&-greed heuristic for {a.ticker} (0 = extreme fear, 100 = extreme greed; "
+          f"{m['history_days']} daily closes):")
+    wsum = sum(MOMENTUM_WEIGHTS[k] for k, *_ in m['components'])
+    print(f"  {'Component':<40} {'Value':<34} {'Score':>6} {'Weight':>7}")
+    for k, desc, raw, sc in m['components']:
+        print(f"  {desc:<40} {raw:<34} {sc:>6.0f} {MOMENTUM_WEIGHTS[k] / wsum * 100:>6.0f}%")
+    read, bump, skip = covered_call_read(m, a)
+    print(f"  Composite: {m['score']:.0f}/100 → {m['label']}")
+    print(f"  Covered-call read: {read}")
+    print("  (Heuristic from price history and the option chain, not a forecast.)\n")
+    return bump, skip
+
+
+def roll_recommendation(pos, s, crumb, base_exp_dates, spot, a, today_et, now_et, leap_mode, momentum=None):
+    tk = pos.get('ticker', a.ticker).upper()
+    K = float(pos['strike'])
+    expiry = dt.date.fromisoformat(pos['expiry'])
+    C = int(pos.get('contracts') or a.contracts)
+    mult = 100 * C
+    sell_prem = pos.get('sell_premium')
+    sell_spot = pos.get('sell_spot')
+    sell_date = pos.get('sell_date')
+    day = decision_day(a, today_et)
+
+    print(f"\n=== Roll check: open short {tk} ${K:g} call expiring {expiry:%a %b %d, %Y} ({C} contracts) "
+          f"[from {pos.get('source', '?')}] ===")
+
+    exp_unix = next((u for u in base_exp_dates if exp_date(u) == expiry), None)
+    if exp_unix is None:
+        print(f"  Yahoo does not list an expiration on {expiry}. Listed: "
+              + ", ".join(str(exp_date(u)) for u in base_exp_dates[:8]) + " ...")
+        return None
+    calls = calls_of(fetch_chain(s, tk, crumb, exp_unix))
+    cur = same_strike(calls, K)
+    if cur is None:
+        print(f"  No ${K:g} call listed for {expiry}.")
+        return None
+    bid, ask = bid_ask(cur)
+    mid = mid_price(cur)
+    T = years_between(now_et, expiry_moment(expiry))
+    iv, iv_src = contract_iv(cur, spot, T, a.rate)
+    delta = bs_delta_call(spot, K, T, a.rate, iv) if iv else None
+    buyback = ask if ask > 0 else (mid or 0)
+
+    # inputs
+    print(f"  Inputs (live from Yahoo): spot ${spot:.2f}; ${K:g} call bid ${bid:.2f} / ask ${ask:.2f}"
+          f"{'' if mid is None else f' / mid ${mid:.2f}'}; IV {iv * 100:.1f}% ({iv_src})" if iv else
+          f"  Inputs (live from Yahoo): spot ${spot:.2f}; ${K:g} call bid ${bid:.2f} / ask ${ask:.2f}; IV n/a")
+    sold = []
+    if sell_date:
+        sold.append(f"sold {sell_date}")
+    if sell_spot:
+        sold.append(f"stock ${float(sell_spot):.2f}")
+    if sell_prem:
+        sold.append(f"premium ${float(sell_prem):.2f}")
+    if sold:
+        print(f"  At sell time: " + ", ".join(sold))
+    itm = spot > K
+    dist = (K - spot) / K * 100  # positive = OTM
+    print(f"  Spot vs strike: ${spot:.2f} vs ${K:g} → {'ITM' if itm else 'OTM'} by {abs(dist):.1f}% of strike"
+          + (f"; delta {delta:.2f}" if delta is not None else ""))
+    if sell_spot:
+        mv = (spot - float(sell_spot)) / float(sell_spot) * 100
+        print(f"  Stock move since sale: ${float(sell_spot):.2f} → ${spot:.2f} ({mv:+.1f}%)")
+    captured_pct = None
+    if sell_prem:
+        sp = float(sell_prem)
+        captured = (sp - buyback) * mult
+        captured_pct = (sp - buyback) / sp * 100 if sp else None
+        resid_pct = buyback / sp * 100 if sp else None
+        print(f"  Premium captured so far: ${sp:.2f} − buyback ask ${buyback:.2f} = ${sp - buyback:.2f}/share "
+              f"({money(captured)} for {C} contracts, {captured_pct:.0f}% of original premium)")
+        print(f"  Residual value (buyback ask) as % of original premium: {resid_pct:.0f}%")
+    print(f"  Decision day: {day.capitalize()}{' (simulated with --as-of-day)' if a.as_of_day else ''}; "
+          f"days to expiry {(expiry - today_et).days}")
+
+    # next weekly expiration (Friday or holiday Thursday)
+    nxt = next_weekly_after(base_exp_dates, expiry)
+    next_calls = []
+    if nxt:
+        try:
+            next_calls = calls_of(fetch_chain(s, tk, crumb, nxt['unix']))
+        except YahooError as e:
+            print(f"  Could not fetch next expiration: {e}")
+
+    def next_quote(strike_target, same=None):
+        if same is not None:
+            c = same_strike(next_calls, same)
+            return c, []
+        later = []
+        chosen, skipped, _ = select_contract(next_calls, strike_target, spot, a, today_et, otm=True)
+        return chosen, skipped
+
+    target = spot * a.weeklyotm
+    nxt_target, _ = next_quote(target) if next_calls else (None, [])
+    nxt_same = same_strike(next_calls, K) if next_calls else None
+
+    def fmt_next(c):
+        if c is None:
+            return "n/a"
+        b, k = bid_ask(c)
+        m = mid_price(c)
+        return f"bid ${b:.2f} / ask ${k:.2f}" + (f" / mid ${m:.2f}" if m is not None else "")
+
+    # Thursday estimate for the current call (same spot & IV, fewer days)
+    thu_days = days_to_thursday(day)
+    thu_val = None
+    if iv:
+        T_thu = max(T - thu_days / 365.0, 1e-6)
+        thu_val = bs_call(spot, K, T_thu, a.rate, iv)
+
+    cheap_dollar = buyback <= a.roll_threshold
+    cheap_pct = (sell_prem is not None and float(sell_prem) > 0 and buyback / float(sell_prem) <= a.roll_pct)
+    cheap = cheap_dollar or cheap_pct
+    near = (not itm) and (0 <= dist <= a.near_strike * 100 or (delta is not None and delta >= a.roll_delta))
+    early = DAY_INDEX[day] <= 2  # Wednesday or earlier
+
+    def roll_numbers(c, label):
+        if c is None:
+            print(f"    {label}: no trustworthy next-week call found")
+            return None
+        m = mid_price(c)
+        net = (m or 0) - buyback
+        print(f"    {label}: {nxt['date']:%a %b %d} ${c['strike']:g} call {fmt_next(c)} → net roll "
+              f"{'+' if net >= 0 else '−'}${abs(net):.2f}/share ({money(net * mult)} for {C} contracts, "
+              f"{'credit' if net >= 0 else 'debit'})")
+        return net
+
+    record = None
+    if itm:
+        print(f"  RECOMMENDATION: ROLL UP-AND-OUT or LET {'THE SHORT CALL BE ASSIGNED (LEAP)' if leap_mode else 'SHARES BE CALLED AWAY'} — the ${K:g} call is ITM "
+              f"(spot ${spot:.2f}).")
+        if nxt:
+            roll_numbers(nxt_same, "Roll out, same strike")
+            if nxt_target is not None and (nxt_same is None or abs(nxt_target['strike'] - K) > 1e-6):
+                roll_numbers(nxt_target, f"Roll up-and-out to target ({a.weeklyotm} × spot)")
+        called_pl = (K - float(sell_spot)) * mult if sell_spot else None
+        prem_total = float(sell_prem) * mult if sell_prem else 0
+        away_lbl = "Let the short call be assigned (exercise the LEAP)" if leap_mode else "Let shares be called away"
+        long_noun = "long leg" if leap_mode else "shares"
+        print(f"    Assignment risk: high while ITM near expiry; assignment can also happen early (e.g. before a dividend).")
+        if sell_spot:
+            print(f"    {away_lbl}: {long_noun} at ${K:g} (bought/valued at ${float(sell_spot):.2f}) "
+                  f"+ premium ${float(sell_prem or 0):.2f} → {money(called_pl + prem_total)} vs sell-time {"underlying" if leap_mode else "stock"} price.")
+        else:
+            print(f"    {away_lbl}: {long_noun} at ${K:g}, premium kept"
+                  + (f" ${float(sell_prem):.2f}" if sell_prem else "") + ".")
+        record = nxt_target or nxt_same
+    elif cheap and early:
+        why = []
+        if cheap_dollar:
+            why.append(f"buyback ask ${buyback:.2f} <= ${a.roll_threshold:.2f}")
+        if cheap_pct:
+            why.append(f"residual {buyback / float(sell_prem) * 100:.0f}% of original premium <= {a.roll_pct * 100:.0f}%")
+        nxt_txt = ""
+        if nxt_target is not None:
+            nxt_txt = (f", sell next {nxt['date']:%a %b %d}'s ${nxt_target['strike']:g} call at "
+                       f"~${mid_price(nxt_target):.2f}")
+        print(f"  RECOMMENDATION: ROLL NOW ({day.capitalize()}): buy back at ~${buyback:.2f}{nxt_txt}.")
+        print(f"    Why: {'; '.join(why)}; decision day is {day.capitalize()} (Wednesday or earlier).")
+        roll_numbers(nxt_target, "Next-week call to sell (sell-to-open)")
+        record = nxt_target
+    elif near and early:
+        print(f"  RECOMMENDATION: WAIT until Thursday to buy back — spot is close to the strike / delta is elevated.")
+        reasons = []
+        if 0 <= dist <= a.near_strike * 100:
+            reasons.append(f"spot is {dist:.1f}% below the strike (threshold {a.near_strike * 100:.0f}%)")
+        if delta is not None and delta >= a.roll_delta:
+            reasons.append(f"delta {delta:.2f} >= {a.roll_delta:.2f}")
+        print(f"    Why: {'; '.join(reasons)}. Residual ask ${buyback:.2f} is above the roll thresholds.")
+        if thu_val is not None:
+            print(f"    Estimated Thursday value (Black-Scholes, {thu_days} fewer day(s), same spot & IV): "
+                  f"${thu_val:.2f}/share vs ${buyback:.2f} now → about ${buyback - thu_val:.2f}/share "
+                  f"({money((buyback - thu_val) * mult)}) of time-value decay by waiting.")
+        record = None
+    elif near and not early:
+        print(f"  RECOMMENDATION: RE-EVALUATE TODAY ({day.capitalize()}): near the strike, and Thursday has arrived "
+              f"or passed. Compare buyback ${buyback:.2f} with the next-week premium.")
+        roll_numbers(nxt_target, "Next-week call to sell (sell-to-open)")
+        roll_numbers(nxt_same, "Next-week call, same strike")
+    else:
+        print(f"  RECOMMENDATION: COMPARE rolling now vs Thursday — far OTM but residual ${buyback:.2f} is above the "
+              f"roll thresholds (${a.roll_threshold:.2f}"
+              + (f" / {a.roll_pct * 100:.0f}% of premium" if sell_prem else "") + ").")
+        if thu_val is not None and early:
+            saving = (buyback - thu_val) * mult
+            print(f"    Buy back now: ~${buyback:.2f}. Estimated Thursday: ~${thu_val:.2f} "
+                  f"(Black-Scholes, {thu_days} fewer day(s), same spot & IV). Waiting saves about {money(saving)}.")
+            if nxt_target is not None:
+                m = mid_price(nxt_target) or 0
+                print(f"    Net roll now: {money((m - buyback) * mult)}; estimated net roll Thursday (next-week price "
+                      f"unchanged at ${m:.2f}): {money((m - thu_val) * mult)}.")
+        elif not early:
+            print(f"    Decision day is {day.capitalize()}: no Thursday left to wait for this week.")
+        roll_numbers(nxt_target, "Next-week call to sell (sell-to-open)")
+
+    stop_loss_check(a, K, expiry, spot, buyback, delta, sell_prem, sell_spot, C, today_et, momentum,
+                    nxt, nxt_same, nxt_target, next_calls, leap_mode)
+
+    if momentum is not None:
+        lab = momentum['label']
+        if lab in ('Greed', 'Extreme Greed'):
+            print(f"  Momentum context: {momentum['score']:.0f} ({lab}) — upward momentum raises the chance of reaching "
+                  f"the strike; this reinforces waiting for time decay only if still OTM, and favors rolling up-and-out "
+                  f"to a higher strike if ITM.")
+        elif lab in ('Fear', 'Extreme Fear'):
+            print(f"  Momentum context: {momentum['score']:.0f} ({lab}) — weak momentum lowers called-away risk; "
+                  f"favorable for keeping or re-selling short calls.")
+        else:
+            print(f"  Momentum context: {momentum['score']:.0f} ({lab}).")
+
+    if record is None and nxt_target is not None:
+        record = nxt_target
+    if record is not None and nxt:
+        entry = {'ticker': tk, 'strike': record['strike'], 'expiry': str(nxt['date']), 'contracts': C,
+                 'sell_date': str(today_et), 'sell_spot': round(spot, 2),
+                 'sell_premium': round(mid_price(record) or 0, 2)}
+        print("  Ready-to-paste positions.json entry for the suggested next-week call "
+              "(sell_spot/sell_premium = today's spot and mid):")
+        print("    " + json.dumps(entry))
+        return entry
+    return None
+
+
+
+def stop_loss_check(a, K, expiry, spot, buyback, delta, sell_prem, sell_spot, C, today_et, momentum,
+                    nxt, nxt_same, nxt_target, next_calls, leap_mode=False):
+    """Stop-loss status for the open short call: OK / WATCH / STOP, with confirmations."""
+    if not a.stop_pct or not sell_prem or float(sell_prem) <= 0:
+        if a.stop_pct and not sell_prem:
+            print("  Stop-loss check: skipped (no original premium; give --sell-premium or sell_premium in positions.json).")
+        return
+    sp = float(sell_prem)
+    mult = 100 * C
+    ratio = buyback / sp * 100
+    level_hit = ratio >= a.stop_pct
+    ref_price = spot
+    price_note = "live/last Yahoo price"
+    sma5 = None
+    if momentum:
+        sma5 = momentum.get('sma5')
+        if momentum.get('last_close'):
+            ref_price = momentum['last_close']
+            price_note = "last daily close from Yahoo chart history (may be today's bar if the session is open)"
+    breakeven = K + sp
+    conf_price = ref_price > breakeven or (delta is not None and delta >= a.stop_delta)
+    mom_greed = momentum is not None and momentum['score'] >= 60
+    above_sma5 = sma5 is not None and ref_price > sma5
+    conf_trend = mom_greed or above_sma5
+    dte = (expiry - today_et).days
+
+    print(f"  Stop-loss check (stop level {a.stop_pct:.0f}% of original premium):")
+    print(f"    Buyback ask ${buyback:.2f} = {ratio:.0f}% of original premium ${sp:.2f} → "
+          f"{'at/above' if level_hit else 'below'} the stop level")
+    print(f"    Confirmation A (price/delta): price ${ref_price:.2f} vs breakeven K+premium ${breakeven:.2f}"
+          + (f", delta {delta:.2f} vs {a.stop_delta:.2f}" if delta is not None else "")
+          + f" → {'met' if conf_price else 'not met'}  [{price_note}]")
+    trend_bits = []
+    if momentum is not None:
+        trend_bits.append(f"momentum {momentum['score']:.0f} ({momentum['label']})")
+    if sma5 is not None:
+        trend_bits.append(f"5-day SMA ${sma5:.2f}")
+    print(f"    Confirmation B (trend): {', '.join(trend_bits) if trend_bits else 'n/a'} → {'met' if conf_trend else 'not met'}"
+          + ("" if momentum is not None else "  [momentum disabled]"))
+    decay_note = dte <= 2 and spot < K
+    if decay_note and level_hit:
+        print(f"    Days to expiry {dte}, spot below strike: remaining time value usually decays → lean WATCH.")
+
+    if not level_hit:
+        status = "OK"
+    elif conf_price and conf_trend and not decay_note:
+        status = "STOP"
+    else:
+        status = "WATCH"
+    desc = {'OK': "no action; buyback cost is below the stop level",
+            'WATCH': "stop level reached but confirmations are incomplete (or little time left); don't buy back on a spike alone",
+            'STOP': "stop level reached and confirmed by price/delta and trend"}[status]
+    print(f"    STOP-LOSS STATUS: {status} — {desc}")
+
+    if status == 'STOP' or (status == 'WATCH' and level_hit):
+        print("    Alternatives side by side:")
+        call_pl = (sp - buyback) * mult
+        long_lbl = "long LEAP" if leap_mode else "shares"
+        share_gain = (spot - float(sell_spot)) * mult if sell_spot else None
+        comb = call_pl + share_gain if share_gain is not None else None
+        print(f"      (a) Buy back at ask ${buyback:.2f}: call P/L {money(call_pl)}"
+              + (f"; {long_lbl} P/L since sale {money(share_gain)}"
+                 + (" (approx.: intrinsic change, LEAP time value not revalued)" if leap_mode else "")
+                 + f"; combined {money(comb)}" if share_gain is not None else
+                 f" (give --sell-spot to see {long_lbl} gain and combined P/L)"))
+        ups = []
+        for c in next_calls:
+            if c['strike'] > K and c['strike'] > spot:
+                m = mid_price(c)
+                if m is None:
+                    continue
+                net = m - buyback
+                ups.append((c['strike'], m, net))
+        credit_rolls = [u for u in ups if u[2] >= -0.005]
+        pick = min(credit_rolls, key=lambda u: u[0]) if credit_rolls else (max(ups, key=lambda u: u[2]) if ups else None)
+        if pick and nxt:
+            print(f"      (b) Roll up-and-out: buy back ${buyback:.2f}, sell {nxt['date']:%a %b %d} ${pick[0]:g} call at ~${pick[1]:.2f} "
+                  f"→ net {'credit' if pick[2] >= 0 else 'debit'} ${abs(pick[2]):.2f}/share ({money(pick[2] * mult)})")
+        else:
+            print("      (b) Roll up-and-out: no higher-strike next-week call found")
+        called = (K - float(sell_spot)) * mult + sp * mult if sell_spot else None
+        if leap_mode:
+            print(f"      (c) Let the short call be assigned at ${K:g} (exercise the LEAP): "
+                  + (f"long-leg value from ${float(sell_spot):.2f} to ${K:g} plus premium ${sp:.2f} → combined {money(called)}"
+                     if sell_spot else f"long leg settled at ${K:g}, premium ${sp:.2f} kept"))
+        else:
+            print(f"      (c) Let shares be called away at ${K:g}: "
+                  + (f"share gain ${K:g} − ${float(sell_spot):.2f} plus premium ${sp:.2f} → combined {money(called)}"
+                     if sell_spot else f"shares sold at ${K:g}, premium ${sp:.2f} kept"))
+        long_itm_ok = bool(sell_spot) and K + sp > float(sell_spot)
+        if long_itm_ok and not leap_mode:
+            print(f"    Note: you own the shares, and at the cap the combined position is still up "
+                  f"{money(called)} vs the sell-time stock price (${float(sell_spot):.2f}). The stop mainly protects "
+                  "against capped upside / locking in, not against a cash loss on the position.")
+        elif long_itm_ok:
+            print(f"    Note: the long LEAP still covers the short call, and at the cap the combined position is up "
+                  f"{money(called)} vs the sell-time price (approx., intrinsic). The stop mainly protects against capped upside.")
+
 def main():
     a = parse_args()
     today = dt.datetime.now(UTC).date()
@@ -619,6 +1248,15 @@ def main():
     print(f"Quote checks: bid & ask > 0; spread/mid <= {a.max_spread * 100:.0f}% (or spread <= ${a.max_abs_spread:.2f}); "
           f"last trade within {a.max_trade_age} trading days; open interest + volume >= {a.min_open_interest}; "
           f"strike window ±{a.strike_window * 100:.0f}% of spot; short legs <= {a.term_ratio:g}x the lowest later-expiration mid at the same strike.\n")
+
+    momentum = None
+    momentum_bump = 0.0
+    if a.momentum:
+        try:
+            momentum = momentum_score(s, a.ticker, crumb, exp_dates, spot, today_et, now_et)
+            momentum_bump, _ = print_momentum(momentum, a)
+        except (YahooError, ValueError, KeyError, ZeroDivisionError) as e:
+            print(f"Momentum score unavailable: {e}\n")
 
     # ---------------- long side: shares (covered call, default) or LEAP (--leap) ----------------
     leap_mode = a.leap
@@ -709,7 +1347,14 @@ def main():
             chains[w['unix']] = None
             print(f"  Could not fetch expiration {w['date']}: {e}")
 
-    short_target = spot * a.weeklyotm
+    otm_factor = a.weeklyotm + (momentum_bump if a.momentum_adjust else 0.0)
+    short_target = spot * otm_factor
+    if a.momentum_adjust and momentum_bump:
+        print(f"Momentum adjustment applied: short-leg target uses {otm_factor:.2f} × spot instead of {a.weeklyotm:.2f}.")
+    elif momentum_bump:
+        print(f"Momentum suggestion: consider short-leg strikes around {a.weeklyotm + momentum_bump:.2f} × spot "
+              f"(${spot * (a.weeklyotm + momentum_bump):.2f}) instead of {a.weeklyotm:.2f} × spot, or skip a week "
+              f"(use --momentum-adjust to apply).\n")
     total_mid = total_bid = 0.0
     selected = []
     print(f"Weekly short legs ({a.weeklyotm} OTM calls, target strike ${short_target:.2f}):")
@@ -793,6 +1438,33 @@ def main():
                 print(f"Chart saved: {p}")
         except ImportError:
             print("Charts skipped: matplotlib is not installed (pip install -r requirements.txt).")
+
+    # ---------------- roll recommendation ----------------
+    positions = load_positions(a)
+    new_entries = []
+    for pos in positions:
+        if pos.get('ticker', a.ticker).upper() != a.ticker.upper():
+            continue
+        try:
+            entry = roll_recommendation(pos, s, crumb, exp_dates, spot, a, today_et, now_et, leap_mode, momentum)
+        except (YahooError, ValueError, KeyError) as e:
+            print(f"  Roll check failed: {e}")
+            entry = None
+        if entry:
+            new_entries.append(entry)
+    if a.record and new_entries:
+        path = a.positions or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'positions.json')
+        data = {'positions': []}
+        if os.path.exists(path):
+            with open(path) as f:
+                data = json.load(f)
+            if isinstance(data, list):
+                data = {'positions': data}
+        data.setdefault('positions', []).extend(new_entries)
+        with open(path, 'w') as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+        print(f"Recorded {len(new_entries)} new position(s) in {path}")
     return 0
 
 
