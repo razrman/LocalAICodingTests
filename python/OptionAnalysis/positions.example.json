@@ -1,0 +1,13 @@
+{
+  "positions": [
+    {
+      "ticker": "TSLA",
+      "strike": 380,
+      "expiry": "2026-12-11",
+      "contracts": 5,
+      "sell_date": "2026-12-02",
+      "sell_spot": 372.50,
+      "sell_premium": 6.80
+    }
+  ]
+}
