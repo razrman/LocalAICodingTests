@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """OptionAnalysis: covered-call (default) or LEAP-diagonal income estimate from Yahoo Finance.
 
 Default mode is a covered call: you own 100 shares per contract and sell short-dated OTM calls
@@ -26,7 +27,7 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-import requests
+requests = None  # imported lazily in new_session(), so --help never loads requests/urllib3
 
 # ---- Parameters (defaults; override on the command line, e.g. --ticker AAPL --leapmonth 12) ----
 ticker = "TSLA"
@@ -49,72 +50,137 @@ class YahooError(Exception):
     pass
 
 
-def parse_args():
-    p = argparse.ArgumentParser(description="Estimate short-call income against a long LEAP call (Yahoo Finance data).")
-    p.add_argument('--ticker', default=ticker)
-    p.add_argument('--itmleap', type=float, default=itmleap, help="LEAP strike as a fraction of spot (0.8 = 20%% ITM)")
-    p.add_argument('--weeklyotm', type=float, default=weeklyotm, help="short-call strike as a fraction of spot (1.04 = 4%% OTM)")
-    p.add_argument('--leapyear', type=int, default=leapyear)
-    p.add_argument('--leapmonth', type=int, default=leapmonth, choices=range(1, 13))
-    p.add_argument('--contracts', type=int, default=contracts)
-    g = p.add_argument_group('quote quality checks')
+class HelpFormatter(argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter):
+    """Show each flag's default (once), and keep the description/epilog line breaks."""
+
+    def _get_help_string(self, action):
+        h = action.help or ""
+        # Skip "(default: ...)" when there is no meaningful default, or the help text already states it.
+        if action.default is None or action.default is argparse.SUPPRESS or "(default" in h:
+            return h
+        return super()._get_help_string(action)
+
+
+HELP_DESCRIPTION = """OptionAnalysis: estimate weekly short-call income from Yahoo Finance option chains.
+
+Default mode is a COVERED CALL on shares you own (100 shares per contract). With --leap the long side
+is an ITM LEAP call instead (LEAP diagonal / poor-man's covered call); the LEAP chain is only fetched
+in that mode.
+
+The short legs use Friday expirations (or the Thursday of a holiday-shortened week). Each is sold on
+the Wednesday (--sell-day thu: Thursday) of the prior week, about 8-9 days before expiry; expirations
+whose sell date has passed are skipped. Leg 1 is priced with its live quote; later legs are
+Black-Scholes estimates at their own sell time. A weekly income table shows per-week and average
+weekly income.
+
+For each leg the script shows the three outcomes at expiration with model probabilities:
+  1) expires worthless, 2) partial gain (ITM but below strike + premium), 3) above strike + premium
+(in covered-call mode: called away / opportunity cost). It also prints a scenario table, saves payoff
+chart PNGs, shows a 0-100 momentum / fear-&-greed score, and, when an open short call is given (flags
+or positions.json), a Wednesday/Thursday roll recommendation with a stop-loss status (OK/WATCH/STOP).
+"""
+
+HELP_EPILOG = """examples:
+  python3 option_analysis.py
+      Basic run: TSLA covered call, 5 legs, each sold on the Wednesday of the prior week.
+  python3 option_analysis.py --weeklyotm 1.055
+      Short-call strikes about 5.5% OTM (listed strike nearest 1.055 x spot).
+  python3 option_analysis.py --positions positions.json
+      Add the roll recommendation and stop-loss check for the open short call(s) in positions.json
+      (see positions.example.json).
+  python3 option_analysis.py --leap --leapyear 2028 --leapmonth 1
+      LEAP diagonal: long ITM LEAP (0.8 x spot) instead of shares.
+  python3 option_analysis.py --sell-day thu
+      Assume each short call is sold on the Thursday of the prior week instead of Wednesday.
+"""
+
+
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(
+        prog="option_analysis.py",
+        description=HELP_DESCRIPTION,
+        epilog=HELP_EPILOG,
+        formatter_class=HelpFormatter,
+    )
+    c = p.add_argument_group('core')
+    c.add_argument('--ticker', default=ticker, help="underlying symbol")
+    c.add_argument('--contracts', type=int, default=contracts,
+                   help="number of short-call contracts (100 shares each)")
+    c.add_argument('--weeklyotm', type=float, default=weeklyotm,
+                   help="short-call target strike as a fraction of spot (1.04 = 4%% OTM)")
+    c.add_argument('--weeks', type=int, default=5, help="number of weekly short-leg expirations to plan")
+    c.add_argument('--sell-day', choices=['wed', 'thu'], default='wed',
+                   help="day of the prior week on which each weekly short call is sold")
+    c.add_argument('--rate', type=float, default=0.04,
+                   help="risk-free rate for the Black-Scholes / lognormal model")
+
+    l = p.add_argument_group('covered call vs --leap')
+    l.add_argument('--leap', action='store_true',
+                   help="LEAP diagonal mode: long ITM LEAP instead of owned shares (default: covered call on shares)")
+    l.add_argument('--itmleap', type=float, default=itmleap,
+                   help="--leap only: LEAP strike as a fraction of spot (0.8 = 20%% ITM)")
+    l.add_argument('--leapyear', type=int, default=leapyear, help="--leap only: LEAP expiration year")
+    l.add_argument('--leapmonth', type=int, default=leapmonth, choices=range(1, 13),
+                   help="--leap only: LEAP expiration month")
+
+    g = p.add_argument_group('quote quality')
     g.add_argument('--max-spread', type=float, default=0.15,
-                   help="max (ask - bid) / mid, e.g. 0.15 = 15%% (default 0.15)")
+                   help="max (ask - bid) / mid for a trustworthy quote (0.15 = 15%%)")
     g.add_argument('--max-abs-spread', type=float, default=0.10,
-                   help="a spread this small in dollars always passes the spread check, for cheap OTM calls (default 0.10)")
+                   help="a spread this small in dollars always passes the spread check (cheap OTM calls)")
     g.add_argument('--max-trade-age', type=int, default=2,
-                   help="max trading days (weekdays) since the contract last traded (default 2)")
+                   help="max trading days (weekdays) since the contract last traded")
     g.add_argument('--min-open-interest', type=int, default=10,
-                   help="min open interest + today's volume (default 10; 0 disables)")
+                   help="min open interest + today's volume (0 disables)")
     g.add_argument('--strike-window', type=float, default=0.05,
-                   help="candidate strikes must be within this fraction of spot from the target strike (default 0.05)")
+                   help="candidate strikes must be within this fraction of spot from the target strike")
     g.add_argument('--term-ratio', type=float, default=1.5,
-                   help="a short leg is stale if its mid exceeds this multiple of the lowest later-expiration mid "
-                        "at the same strike (default 1.5)")
-    g.add_argument('--weeks', type=int, default=5, help="number of short-leg expirations (default 5)")
-    o = p.add_argument_group('position, schedule and outcomes')
-    o.add_argument('--leap', action='store_true',
-                   help="LEAP diagonal mode: long ITM LEAP instead of owned shares (default off = covered call on shares)")
-    o.add_argument('--sell-day', choices=['wed', 'thu'], default='wed',
-                   help="day of the prior week on which each Friday-expiration short call is sold (default wed)")
-    o.add_argument('--rate', type=float, default=0.04, help="risk-free rate for the lognormal/Black-Scholes model (default 0.04)")
-    o.add_argument('--chart', action=argparse.BooleanOptionalAction, default=True,
-                   help="save payoff chart PNGs to the output folder (default on; --no-chart disables)")
-    o.add_argument('--output-dir', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'output'),
-                   help="folder for chart PNGs (default ./output next to the script)")
-    r = p.add_argument_group('roll recommendation for an open short call')
+                   help="a short leg is stale if its mid exceeds this multiple of the lowest later-expiration "
+                        "mid at the same strike")
+
+    r = p.add_argument_group('roll recommendation & positions (open short call)')
     r.add_argument('--current-strike', type=float, help="strike of the open short call")
-    r.add_argument('--current-expiry', help="expiration of the open short call, YYYY-MM-DD")
-    r.add_argument('--current-premium', type=float, help="alias for --sell-premium")
-    r.add_argument('--sell-date', help="date the open short call was sold, YYYY-MM-DD")
+    r.add_argument('--current-expiry', metavar='YYYY-MM-DD', help="expiration of the open short call")
+    r.add_argument('--sell-date', metavar='YYYY-MM-DD', help="date the open short call was sold")
     r.add_argument('--sell-spot', type=float, help="stock price when the open short call was sold")
     r.add_argument('--sell-premium', type=float, help="premium per share received for the open short call")
-    r.add_argument('--positions', help="positions JSON file (default: positions.json next to the script, if it exists)")
+    r.add_argument('--current-premium', type=float, help="alias for --sell-premium")
+    r.add_argument('--positions', metavar='FILE',
+                   help="positions JSON file (default: positions.json next to the script, if it exists)")
     r.add_argument('--as-of-day', choices=['mon', 'tue', 'wed', 'thu', 'fri'],
                    help="decision day for the roll rules (default: today's weekday)")
     r.add_argument('--roll-threshold', type=float, default=0.50,
-                   help="roll now if the buyback ask is at most this many dollars (default 0.50)")
+                   help="roll now if the buyback ask is at most this many dollars")
     r.add_argument('--roll-pct', type=float, default=0.10,
-                   help="roll now if the buyback ask is at most this fraction of the original premium (default 0.10)")
+                   help="roll now if the buyback ask is at most this fraction of the original premium")
     r.add_argument('--near-strike', type=float, default=0.03,
-                   help="'near the strike' if spot is within this fraction below the strike (default 0.03)")
+                   help="'near the strike' if spot is within this fraction below the strike")
     r.add_argument('--roll-delta', type=float, default=0.30,
-                   help="'near the strike' if the call delta is at least this (default 0.30)")
+                   help="'near the strike' if the call delta is at least this")
     r.add_argument('--record', action='store_true',
                    help="append the suggested next-week call to the positions file (default: only print it)")
-    m = p.add_argument_group('momentum / fear-&-greed heuristic')
+
+    st = p.add_argument_group('stop-loss check (open short call)')
+    st.add_argument('--stop-pct', type=float, default=180,
+                    help="stop level: current buyback ask as %% of the original premium (0 = off)")
+    st.add_argument('--stop-delta', type=float, default=0.60,
+                    help="confirmation A: call delta at least this")
+
+    m = p.add_argument_group('momentum / fear-&-greed')
     m.add_argument('--momentum', action=argparse.BooleanOptionalAction, default=True,
-                   help="compute the 0-100 momentum score (default on; --no-momentum disables)")
+                   help="compute the 0-100 momentum score (--no-momentum disables)")
     m.add_argument('--greed-otm-bump', type=float, default=0.02,
-                   help="extra OTM distance (fraction of spot) suggested when the score is Extreme Greed (default 0.02)")
+                   help="extra OTM distance (fraction of spot) suggested when the score is Extreme Greed")
     m.add_argument('--momentum-adjust', action='store_true',
                    help="apply the suggested OTM bump to the short-leg target strike (default: suggest only)")
-    st = p.add_argument_group('stop-loss check on the open short call')
-    st.add_argument('--stop-pct', type=float, default=180,
-                    help="stop level: current buyback ask as %% of original premium (default 180; 0 = off)")
-    st.add_argument('--stop-delta', type=float, default=0.60,
-                    help="confirmation: call delta at least this (default 0.60)")
-    return p.parse_args()
+
+    o = p.add_argument_group('output / charts')
+    o.add_argument('--chart', action=argparse.BooleanOptionalAction, default=True,
+                   help="save payoff chart PNGs (--no-chart disables)")
+    o.add_argument('--output-dir', metavar='DIR',
+                   default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'output'),
+                   help="folder for chart PNGs")
+    return p.parse_args(argv)
 
 
 def exp_date(unix):
@@ -124,6 +190,10 @@ def exp_date(unix):
 
 
 def new_session():
+    global requests
+    if requests is None:
+        import requests as _requests
+        requests = _requests
     s = requests.Session()
     s.headers.update({'User-Agent': UA, 'Accept': 'application/json,text/plain,*/*'})
     for url in ('https://fc.yahoo.com', 'https://finance.yahoo.com'):
@@ -1040,7 +1110,8 @@ def roll_recommendation(pos, s, crumb, base_exp_dates, spot, a, today_et, now_et
 
     record = None
     if itm:
-        print(f"  RECOMMENDATION: ROLL UP-AND-OUT or LET {'THE SHORT CALL BE ASSIGNED (LEAP)' if leap_mode else 'SHARES BE CALLED AWAY'} — the ${K:g} call is ITM "
+        rec_txt = "THE SHORT CALL BE ASSIGNED (LEAP)" if leap_mode else "SHARES BE CALLED AWAY"
+        print(f"  RECOMMENDATION: ROLL UP-AND-OUT or LET {rec_txt} — the ${K:g} call is ITM "
               f"(spot ${spot:.2f}).")
         if nxt:
             roll_numbers(nxt_same, "Roll out, same strike")
@@ -1051,9 +1122,10 @@ def roll_recommendation(pos, s, crumb, base_exp_dates, spot, a, today_et, now_et
         away_lbl = "Let the short call be assigned (exercise the LEAP)" if leap_mode else "Let shares be called away"
         long_noun = "long leg" if leap_mode else "shares"
         print(f"    Assignment risk: high while ITM near expiry; assignment can also happen early (e.g. before a dividend).")
+        price_word = "underlying" if leap_mode else "stock"
         if sell_spot:
             print(f"    {away_lbl}: {long_noun} at ${K:g} (bought/valued at ${float(sell_spot):.2f}) "
-                  f"+ premium ${float(sell_prem or 0):.2f} → {money(called_pl + prem_total)} vs sell-time {"underlying" if leap_mode else "stock"} price.")
+                  f"+ premium ${float(sell_prem or 0):.2f} → {money(called_pl + prem_total)} vs sell-time {price_word} price.")
         else:
             print(f"    {away_lbl}: {long_noun} at ${K:g}, premium kept"
                   + (f" ${float(sell_prem):.2f}" if sell_prem else "") + ".")

@@ -31,6 +31,17 @@ pip install -r requirements.txt
 python option_analysis.py
 ```
 
+**Python version:** the script runs on Python 3.9 through 3.12 and is executable (`./option_analysis.py`). It had a nested-same-quote f-string, which only Python 3.12+ accepts, so `python3 option_analysis.py` with the system Python 3.9 failed with `SyntaxError: f-string: expecting '}'`. That is fixed. To run with the system Python, install the dependencies for it once:
+
+```zsh
+/usr/bin/python3 -m pip install --user -r requirements.txt
+python3 option_analysis.py
+```
+
+The system Python 3.9 prints a harmless `NotOpenSSLWarning` from urllib3 (it is built against LibreSSL). It does not appear with `--help`, because `requests` is only imported once data is fetched.
+
+`python3 option_analysis.py --help` lists every option with its default, grouped (core / covered call vs `--leap` / quote quality / roll & positions / stop-loss / momentum / output-charts), plus example commands. `--help` exits before any network call.
+
 Parameters are at the top of the script and can also be overridden on the command line:
 
 ```zsh
