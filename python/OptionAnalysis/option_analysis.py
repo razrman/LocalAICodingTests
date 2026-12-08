@@ -3,11 +3,17 @@
 Fetches the option chain for a ticker, picks a long ITM LEAP call in a target month,
 and estimates the income from selling the next 5 short-dated OTM calls against it.
 
+Only contracts with trustworthy quotes are used. Candidates are ranked by distance from the
+target strike; the closest one that passes the quote checks (and, for short legs, a
+term-structure check against later expirations) is selected. A week with no trustworthy
+strike near the target is excluded from the totals.
+
 Data source: Yahoo's v7 options endpoint with the cookie + crumb flow (direct requests).
 """
 import argparse
 import datetime as dt
 import sys
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -20,6 +26,7 @@ leapmonth = 1
 contracts = 5
 
 UTC = dt.timezone.utc
+ET = ZoneInfo("America/New_York")
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 CRUMB_URLS = ['https://query2.finance.yahoo.com/v1/test/getcrumb',
               'https://query1.finance.yahoo.com/v1/test/getcrumb']
@@ -39,6 +46,21 @@ def parse_args():
     p.add_argument('--leapyear', type=int, default=leapyear)
     p.add_argument('--leapmonth', type=int, default=leapmonth, choices=range(1, 13))
     p.add_argument('--contracts', type=int, default=contracts)
+    g = p.add_argument_group('quote quality checks')
+    g.add_argument('--max-spread', type=float, default=0.15,
+                   help="max (ask - bid) / mid, e.g. 0.15 = 15%% (default 0.15)")
+    g.add_argument('--max-abs-spread', type=float, default=0.10,
+                   help="a spread this small in dollars always passes the spread check, for cheap OTM calls (default 0.10)")
+    g.add_argument('--max-trade-age', type=int, default=2,
+                   help="max trading days (weekdays) since the contract last traded (default 2)")
+    g.add_argument('--min-open-interest', type=int, default=10,
+                   help="min open interest + today's volume (default 10; 0 disables)")
+    g.add_argument('--strike-window', type=float, default=0.05,
+                   help="candidate strikes must be within this fraction of spot from the target strike (default 0.05)")
+    g.add_argument('--term-ratio', type=float, default=1.5,
+                   help="a short leg is stale if its mid exceeds this multiple of the lowest later-expiration mid "
+                        "at the same strike (default 1.5)")
+    g.add_argument('--weeks', type=int, default=5, help="number of short-leg expirations (default 5)")
     return p.parse_args()
 
 
@@ -102,35 +124,132 @@ def fetch_chain(s, ticker, crumb, date=None):
     raise YahooError(f"Option chain request failed for {ticker}. " + " | ".join(problems))
 
 
+def calls_of(chain):
+    return ((chain.get('options') or [{}])[0]).get('calls') or []
+
+
+# ---------------- quote quality ----------------
+
+def bid_ask(opt):
+    return (opt.get('bid') or 0), (opt.get('ask') or 0)
+
+
 def mid_price(opt):
-    """Mid of bid/ask when both are present and non-zero, otherwise lastPrice."""
-    bid = opt.get('bid') or 0
-    ask = opt.get('ask') or 0
+    bid, ask = bid_ask(opt)
     if bid > 0 and ask > 0:
-        return (bid + ask) / 2, False
-    return opt.get('lastPrice') or 0, True
+        return (bid + ask) / 2
+    return None
 
 
-def quote_warning(opt, today):
-    """Flag quotes that look stale or unreliable (off-hours, thin expirations)."""
+def trading_days_between(d1, d2):
+    """Number of weekdays in (d1, d2]. Market holidays are not excluded (slightly lenient)."""
+    if d2 <= d1:
+        return 0
+    n, d = 0, d1
+    while d < d2:
+        d += dt.timedelta(days=1)
+        if d.weekday() < 5:
+            n += 1
+    return n
+
+
+def quote_problems(opt, a, today_et):
+    """Reasons this contract's own quote is not trustworthy (empty list = OK)."""
     reasons = []
-    bid = opt.get('bid') or 0
-    ask = opt.get('ask') or 0
+    bid, ask = bid_ask(opt)
     if bid <= 0 or ask <= 0:
-        reasons.append("missing bid/ask, used lastPrice")
-    elif (ask - bid) / ((ask + bid) / 2) > 0.10:
-        reasons.append(f"wide spread {(ask - bid) / ((ask + bid) / 2) * 100:.0f}%")
+        reasons.append("no bid" if bid <= 0 else "no ask")
+    else:
+        mid = (bid + ask) / 2
+        if (ask - bid) / mid > a.max_spread and (ask - bid) > a.max_abs_spread:
+            reasons.append(f"wide spread {(ask - bid) / mid * 100:.0f}%")
     ltd = opt.get('lastTradeDate')
     if ltd:
-        days = (today - exp_date(ltd)).days
-        if days > 2:
-            reasons.append(f"last traded {days} days ago")
-    return "; ".join(reasons)
+        lt_day = dt.datetime.fromtimestamp(ltd, ET).date()
+        age = trading_days_between(lt_day, today_et)
+        if age > a.max_trade_age:
+            reasons.append(f"last traded {lt_day:%b %d} ({age} trading days ago)")
+    else:
+        reasons.append("no last-trade date")
+    if a.min_open_interest > 0:
+        activity = (opt.get('openInterest') or 0) + (opt.get('volume') or 0)
+        if activity < a.min_open_interest:
+            reasons.append(f"open interest + volume {activity} < {a.min_open_interest}")
+    return reasons
+
+
+def same_strike(calls, strike):
+    for c in calls:
+        if abs(c['strike'] - strike) < 1e-6:
+            return c
+    return None
+
+
+def term_structure_problem(opt, later_chains, a, today_et):
+    """Short legs: flag a mid far above the same strike at later expirations.
+    Call prices should not fall as expiration moves out, so an earlier expiration priced well
+    above a later one is a stale quote. Reference = the lowest mid among later expirations
+    (up to 2 ahead) at the same strike, ignoring later quotes that fail their own checks.
+    If a later expiration does not list the strike, its nearest listed strike (within 1%) is used."""
+    mid = mid_price(opt)
+    if mid is None:
+        return None
+    refs = []
+    for d, calls in later_chains:
+        c = same_strike(calls, opt['strike'])
+        if c is None:
+            near = min(calls, key=lambda x: abs(x['strike'] - opt['strike']), default=None)
+            if near is not None and abs(near['strike'] - opt['strike']) <= 0.01 * opt['strike']:
+                c = near
+        if c is None or quote_problems(c, a, today_et):
+            continue
+        m = mid_price(c)
+        if m:
+            refs.append((m, d, c['strike']))
+    if not refs:
+        return None
+    m, d, k = min(refs)
+    if mid > a.term_ratio * m:
+        where = "same strike" if abs(k - opt['strike']) < 1e-6 else f"${k:g} strike"
+        return (f"mid ${mid:.2f} is {mid / m:.1f}x the lowest later-expiration mid ${m:.2f} "
+                f"({d:%b %d}, {where})")
+    return None
+
+
+def select_contract(calls, target, spot, a, today_et, otm, later_chains=()):
+    """Rank candidates by distance from target and return (chosen, skipped, nearest).
+    otm=True: short calls with strike > spot. otm=False: LEAP calls with strike < spot."""
+    window = a.strike_window * spot
+    pool = [c for c in calls if (c['strike'] > spot if otm else c['strike'] < spot)]
+    nearest = min(pool, key=lambda c: abs(c['strike'] - target)) if pool else None
+    cands = sorted([c for c in pool if abs(c['strike'] - target) <= window],
+                   key=lambda c: (abs(c['strike'] - target), c['strike']))
+    skipped = []
+    for c in cands:
+        reasons = quote_problems(c, a, today_et)
+        if later_chains:
+            t = term_structure_problem(c, later_chains, a, today_et)
+            if t:
+                reasons.append(t)
+        if not reasons:
+            return c, skipped, nearest
+        skipped.append((c, reasons))
+    return None, skipped, nearest
+
+
+def fmt_contract(c):
+    bid, ask = bid_ask(c)
+    return f"${c['strike']:g} call (bid ${bid:.2f} / ask ${ask:.2f})"
+
+
+def money(x):
+    return f"${x:,.0f}"
 
 
 def main():
     a = parse_args()
     today = dt.datetime.now(UTC).date()
+    today_et = dt.datetime.now(ET).date()
 
     s = new_session()
     try:
@@ -151,14 +270,15 @@ def main():
     for d in exp_dates:
         print(exp_date(d).strftime('%b-%d-%Y '), end="")
     print()
-
-    if len(exp_dates) > 0:
-        print(f"Found {len(exp_dates)} expiration dates.\n")
-    else:
+    if not exp_dates:
         print("Option chain not on Yahoo.\n")
         return 0
+    print(f"Found {len(exp_dates)} expiration dates.\n")
+    print(f"Quote checks: bid & ask > 0; spread/mid <= {a.max_spread * 100:.0f}% (or spread <= ${a.max_abs_spread:.2f}); "
+          f"last trade within {a.max_trade_age} trading days; open interest + volume >= {a.min_open_interest}; "
+          f"strike window ±{a.strike_window * 100:.0f}% of spot; short legs <= {a.term_ratio:g}x the lowest later-expiration mid at the same strike.\n")
 
-    # LEAP: an expiration inside the target month (handles December -> January rollover)
+    # ---------------- LEAP ----------------
     start = dt.datetime(a.leapyear, a.leapmonth, 1, tzinfo=UTC).timestamp()
     if a.leapmonth == 12:
         end = dt.datetime(a.leapyear + 1, 1, 1, tzinfo=UTC).timestamp()
@@ -175,62 +295,85 @@ def main():
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
     leap_dt = exp_date(leap_unix).strftime('%b %Y')
-
-    calls = ((leap.get('options') or [{}])[0]).get('calls') or []
+    calls = calls_of(leap)
     if not calls:
         print(f"ERROR: no calls listed for the {leap_dt} expiration.", file=sys.stderr)
         return 1
-    itm = [c for c in calls if c.get('inTheMoney')]
-    leap_call = min(itm, key=lambda c: abs(c['strike'] - spot * a.itmleap)) if itm else \
-        min(calls, key=lambda c: abs(c['strike'] - spot * a.itmleap))
-    leap_mid, _ = mid_price(leap_call)
 
-    cost = leap_mid * 100 * a.contracts
-
+    leap_target = spot * a.itmleap
+    leap_call, leap_skipped, leap_nearest = select_contract(calls, leap_target, spot, a, today_et, otm=False)
     print(f"Calculate for {a.contracts} contracts.")
-    print(f"LEAP selected: {leap_dt} ${leap_call['strike']} call")
-    print(f"  Bid/Ask: ${leap_call.get('bid') or 0:.2f}/${leap_call.get('ask') or 0:.2f} → Mid ${leap_mid:.2f}")
-    w = quote_warning(leap_call, today)
-    if w:
-        print(f"  Warning: {w}")
-    print(f"  Total cost: ${cost:,.0f}\n")
+    for c, reasons in leap_skipped:
+        print(f"  Skipped LEAP {fmt_contract(c)}: {'; '.join(reasons)}")
+    if leap_call is None:
+        print(f"ERROR: no LEAP strike within ±{a.strike_window * 100:.0f}% of spot from the ${leap_target:.2f} target "
+              f"has a trustworthy quote.", file=sys.stderr)
+        return 1
+    if leap_skipped:
+        print(f"  Replacement LEAP: {fmt_contract(leap_call)}")
+    leap_mid = mid_price(leap_call)
+    leap_ask = bid_ask(leap_call)[1]
+    cost = leap_mid * 100 * a.contracts
+    cost_cons = leap_ask * 100 * a.contracts  # buying the LEAP: pay the ask
 
-    # Next 5 expirations on or after today (compare calendar dates in UTC, not raw timestamps)
-    upcoming = [u for u in exp_dates if exp_date(u) >= today][:5]
+    print(f"LEAP selected: {leap_dt} ${leap_call['strike']:g} call (target ${leap_target:.2f})")
+    print(f"  Bid/Ask: ${bid_ask(leap_call)[0]:.2f}/${leap_ask:.2f} → Mid ${leap_mid:.2f}")
+    print(f"  Total cost: {money(cost)} at mid; {money(cost_cons)} at ask\n")
 
-    total_income = 0
-    print(f"Fetching weekly short legs ({a.weeklyotm} OTM calls):")
-    for i, u in enumerate(upcoming, 1):
-        print(f"  Fetching chain for expiration {exp_date(u).strftime('%b %d, %Y')}...")
+    # ---------------- short legs ----------------
+    upcoming = [u for u in exp_dates if exp_date(u) >= today]
+    legs = upcoming[:a.weeks]
+    refs = upcoming[:a.weeks + 2]  # a couple of later expirations for the term-structure check
+    chains = {}
+    for u in refs:
         try:
-            chain = fetch_chain(s, a.ticker, crumb, u)
+            chains[u] = calls_of(fetch_chain(s, a.ticker, crumb, u))
         except YahooError as e:
-            print(f"    Skipped: {e}")
-            continue
+            chains[u] = None
+            print(f"  Could not fetch expiration {exp_date(u)}: {e}")
+
+    short_target = spot * a.weeklyotm
+    total_mid = total_bid = 0.0
+    included = 0
+    print(f"Fetching weekly short legs ({a.weeklyotm} OTM calls, target strike ${short_target:.2f}):")
+    for i, u in enumerate(legs, 1):
         exp_dt = exp_date(u).strftime('%b %d, %Y')
-        thu_dt = (exp_date(u) - dt.timedelta(days=1)).strftime('%b %d, %Y')
-
-        calls = ((chain.get('options') or [{}])[0]).get('calls') or []
+        sell_dt = (exp_date(u) - dt.timedelta(days=1)).strftime('%b %d, %Y')
+        print(f"  Fetching chain for expiration {exp_dt}...")
+        calls = chains.get(u)
         if not calls:
-            print(f"  Week {i}: {exp_dt} no calls listed, skipped")
+            print(f"  Week {i}: {exp_dt} no calls listed; week excluded from totals")
             continue
-        otm = [c for c in calls if not c.get('inTheMoney')]
-        short_call = min(otm or calls, key=lambda c: abs(c['strike'] - spot * a.weeklyotm))
-        mid, _ = mid_price(short_call)
+        later = [(exp_date(v), chains[v]) for v in refs if v > u and chains.get(v)]
+        chosen, skipped, nearest = select_contract(calls, short_target, spot, a, today_et, otm=True,
+                                                   later_chains=later)
+        for c, reasons in skipped:
+            print(f"    Skipped {fmt_contract(c)}: {'; '.join(reasons)}")
+        if chosen is None:
+            print(f"  Week {i}: {exp_dt} no trustworthy OTM strike within ±{a.strike_window * 100:.0f}% of spot "
+                  f"from the target; week excluded from totals")
+            continue
+        if skipped and nearest is not None and nearest is not chosen:
+            print(f"    Replacement: {fmt_contract(chosen)}")
+        mid = mid_price(chosen)
+        bid = bid_ask(chosen)[0]
         credit = mid * 100 * a.contracts
-        total_income += credit
+        credit_bid = bid * 100 * a.contracts
+        total_mid += credit
+        total_bid += credit_bid
+        included += 1
+        print(f"  Week {i}: {exp_dt} ${chosen['strike']:g} call @ mid ${mid:.2f} / bid ${bid:.2f} "
+              f"(credit {money(credit)} mid, {money(credit_bid)} bid)")
+        print(f"    Sell on: {sell_dt}")
 
-        print(f"  Week {i}: {exp_dt} ${short_call['strike']} call @ ${mid:.2f} (credit ${credit:,.0f})")
-        w = quote_warning(short_call, today)
-        if w:
-            print(f"    Warning: {w}")
-        print(f"    Sell on: {thu_dt}")
-
-    print(f"\nTotal estimated income: ${total_income:,.0f}")
+    print(f"\nWeeks included: {included} of {len(legs)}")
+    print(f"Total estimated income (mid): {money(total_mid)}")
+    print(f"Total estimated income (conservative, sell at bid): {money(total_bid)}")
     if cost > 0:
-        print(f"Estimated return on LEAP cost: {total_income / cost * 100:.1f}% (if all expire worthless)")
-    else:
-        print("Estimated return on LEAP cost: n/a (LEAP cost is $0)")
+        print(f"Estimated return on LEAP cost (mid / mid): {total_mid / cost * 100:.1f}% (if all expire worthless)")
+    if cost_cons > 0:
+        print(f"Estimated return on LEAP cost (conservative, bid income / ask cost): "
+              f"{total_bid / cost_cons * 100:.1f}% (if all expire worthless)")
     return 0
 
 
