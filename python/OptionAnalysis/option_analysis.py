@@ -290,6 +290,14 @@ def select_contract(calls, target, spot, a, today_et, otm, later_chains=()):
     return None, skipped, nearest
 
 
+def nearest_listed_otm(calls, target, spot):
+    """Listed call with strike > spot nearest to target (tie -> higher strike)."""
+    pool = [c for c in calls if c['strike'] > spot]
+    if not pool:
+        return None
+    return min(pool, key=lambda c: (abs(c['strike'] - target), -c['strike']))
+
+
 def fmt_contract(c):
     bid, ask = bid_ask(c)
     return f"${c['strike']:g} call (bid ${bid:.2f} / ask ${ask:.2f})"
@@ -455,14 +463,16 @@ def leg_outcomes(leg, spot, a, now_et, leap_info):
     P = leg['mid']
     C = a.contracts
     mult = 100 * C
-    T = years_between(now_et, expiry_moment(leg['date']))
+    # Horizon = this leg's own holding period, sell day -> expiry (~9 days), not now -> expiry.
+    T = leg.get('T_hold') or years_between(now_et, expiry_moment(leg['date']))
+    T_now = years_between(now_et, expiry_moment(leg['date']))
     sigma = leg['iv']
     be = K + P
     p1 = prob_below(K, spot, T, a.rate, sigma)
     p12 = prob_below(be, spot, T, a.rate, sigma)
     probs = [p1, max(0.0, p12 - p1), max(0.0, 1.0 - p12)]
     move = spot * sigma * math.sqrt(T) if sigma else None
-    out = {'K': K, 'P': P, 'breakeven': be, 'T': T, 'sigma': sigma, 'probs': probs, 'move': move,
+    out = {'K': K, 'P': P, 'breakeven': be, 'T': T, 'T_now': T_now, 'sigma': sigma, 'probs': probs, 'move': move,
            'full_credit': P * mult, 'scenarios': []}
 
     # Scenario prices
@@ -477,7 +487,7 @@ def leg_outcomes(leg, spot, a, now_et, leap_info):
     for price, label in merged:
         row = {'S': price, 'label': label, 'short': short_leg_pl(price, K, P, mult)}
         if leap_info:
-            lv = bs_call(price, leap_info['K'], max(leap_info['T'] - T, 0), a.rate, leap_info['iv']) * mult
+            lv = bs_call(price, leap_info['K'], max(leap_info['T'] - T_now, 0), a.rate, leap_info['iv']) * mult
             row['long'] = lv - leap_info['model_now'] * mult
         else:
             row['long'] = (price - spot) * mult  # shares
@@ -518,10 +528,15 @@ def print_leg_outcomes(i, leg, o, spot, a, leap_mode):
     if o['move']:
         print(f"      1-sigma expected move: ±${o['move']:.2f} (±{o['move'] / spot * 100:.1f}%), "
               f"range ${spot * math.exp(-o['sigma'] * math.sqrt(o['T'])):.2f} – ${spot * math.exp(o['sigma'] * math.sqrt(o['T'])):.2f}"
-              f"   [IV {iv_txt}, {days:.1f} days now→expiry, r {a.rate * 100:.1f}%, risk-neutral lognormal]")
+              f"   [IV {iv_txt}, {days:.1f} days sell→expiry, r {a.rate * 100:.1f}%, risk-neutral lognormal]")
     if o['ev_short'] is not None:
-        print(f"      Risk-neutral expected short-leg P/L: {money(o['ev_short'])} "
-              f"(≈0 by construction: the premium is roughly the risk-neutral expected payoff)")
+        if leg.get('live_leg', True):
+            print(f"      Risk-neutral expected short-leg P/L: {money(o['ev_short'])} "
+                  f"(live quote priced over now→expiry, {o.get('T_now', o['T']) * 365:.1f} days; "
+                  f"probabilities use the {o['T'] * 365:.0f}-day sell→expiry horizon)")
+        else:
+            print(f"      Risk-neutral expected short-leg P/L: {money(o['ev_short'])} "
+                  f"(≈0 by construction: the premium is the model value over the same sell→expiry horizon)")
 
     long_hdr = "LEAP chg" if leap_mode else "Shares P/L"
     extra_hdr = "" if leap_mode else "  vs hold shares"
@@ -552,7 +567,7 @@ def make_charts(legs, spot, a, leap_mode, outdir):
         if leap_mode:
             li = leg['leap_info']
             comb = [(short_leg_pl(x, K, P, mult) +
-                     (bs_call(x, li['K'], max(li['T'] - o['T'], 0), a.rate, li['iv']) - li['model_now']) * mult) / 1000
+                     (bs_call(x, li['K'], max(li['T'] - o.get('T_now', o['T']), 0), a.rate, li['iv']) - li['model_now']) * mult) / 1000
                     for x in xs]
         else:
             comb = [(short_leg_pl(x, K, P, mult) + (x - spot) * mult) / 1000 for x in xs]
@@ -595,7 +610,8 @@ def make_charts(legs, spot, a, leap_mode, outdir):
         fig, ax = plt.subplots(figsize=(9, 5.5))
         leg = legs[0]
         draw(ax, leg, f"{a.ticker} {mode}: leg 1, sell {leg['sell']:%a %b %d} → expires {leg['date']:%a %b %d, %Y}, "
-                      f"${leg['strike']:g} call, {a.contracts} contracts")
+                      f"${leg['strike']:g} call, {a.contracts} contracts"
+                      + ("" if leg.get('live_leg', True) else ", estimated at sell time"))
         fig.tight_layout()
         p = os.path.join(outdir, f'payoff_leg1_{suffix}.png')
         fig.savefig(p, dpi=130)
@@ -608,7 +624,8 @@ def make_charts(legs, spot, a, leap_mode, outdir):
         fig, axes = plt.subplots(rows, cols, figsize=(5.2 * cols, 3.8 * rows), squeeze=False)
         for j, leg in enumerate(legs):
             draw(axes[j // cols][j % cols], leg,
-                 f"Leg {j + 1}: sell {leg['sell']:%b %d} → exp {leg['date']:%b %d} ${leg['strike']:g}c")
+                 f"Leg {j + 1}: sell {leg['sell']:%b %d} → exp {leg['date']:%b %d} ${leg['strike']:g}c "
+                 f"({'live quote' if leg.get('live_leg', True) else 'est. at sell time'})")
         for j in range(n, rows * cols):
             axes[j // cols][j % cols].axis('off')
         fig.suptitle(f"{a.ticker} {mode}: outcome zones for each short leg", fontsize=11)
@@ -1235,7 +1252,8 @@ def main():
     if not spot:
         print(f"ERROR: no spot price returned for {a.ticker}.", file=sys.stderr)
         return 1
-    print(f"{a.ticker} spot fetched: ${spot:.2f}\n")
+    print(f"{a.ticker} spot fetched: ${spot:.2f}")
+    print(f"Contracts: {a.contracts} (= {100 * a.contracts:,} shares)\n")
 
     exp_dates = sorted(base.get('expirationDates') or [])
     for d in exp_dates:
@@ -1262,7 +1280,6 @@ def main():
     leap_mode = a.leap
     leap_info = None
     mult = 100 * a.contracts
-    print(f"Calculate for {a.contracts} contracts.")
     if leap_mode:
         start = dt.datetime(a.leapyear, a.leapmonth, 1, tzinfo=UTC).timestamp()
         if a.leapmonth == 12:
@@ -1331,8 +1348,8 @@ def main():
               f"{(w['date'] - w['sell']).days:>16}  {years_between(now_et, expiry_moment(w['date'])) * 365:>15.1f}")
     if holiday_seen:
         print("  (holiday-shortened week: Yahoo lists a Thursday expiration because Friday is a market holiday)")
-    print("  Note: all premiums are TODAY's quotes. For legs sold on a future date, today's quote for that expiration "
-          "is an approximation of the premium you will get then.\n")
+    print("  Premiums: leg 1 uses a live quote. Later legs are Black-Scholes estimates at their own sell time "
+          "(days sell→expiry, today's spot and IV), because today's quote for those expirations has weeks to expiry.\n")
 
     # ---------------- fetch chains (legs + later weekly expirations for the term-structure check) ----------------
     all_weekly = [w for w in weekly_expirations(exp_dates) if w['date'] >= today_et]
@@ -1357,6 +1374,7 @@ def main():
               f"(use --momentum-adjust to apply).\n")
     total_mid = total_bid = 0.0
     selected = []
+    live_mid = live_bid = live_iv = live_strike = None
     print(f"Weekly short legs ({a.weeklyotm} OTM calls, target strike ${short_target:.2f}):")
     for i, w in enumerate(legs_plan, 1):
         u = w['unix']
@@ -1367,36 +1385,99 @@ def main():
             print(f"    No calls listed; leg excluded from totals")
             continue
         later = [(x['date'], chains[x['unix']]) for x in fetch_list if x['unix'] > u and chains.get(x['unix'])]
-        chosen, skipped, nearest = select_contract(calls, short_target, spot, a, today_et, otm=True,
-                                                   later_chains=later)
-        for c, reasons in skipped:
-            print(f"    Skipped {fmt_contract(c)}: {'; '.join(reasons)}")
-        if chosen is None:
-            print(f"    No trustworthy OTM strike within ±{a.strike_window * 100:.0f}% of spot "
-                  f"from the target; leg excluded from totals")
-            continue
-        if skipped and nearest is not None and nearest is not chosen:
-            print(f"    Replacement: {fmt_contract(chosen)}")
-        mid = mid_price(chosen)
-        bid = bid_ask(chosen)[0]
+        T_now = years_between(now_et, expiry_moment(w['date']))
+        hold_days = (w['date'] - w['sell']).days
+        T_hold = hold_days / 365.0
+        is_live_leg = not selected  # the first included leg is the one sold this week: live quote
+        if is_live_leg:
+            chosen, skipped, nearest = select_contract(calls, short_target, spot, a, today_et, otm=True,
+                                                       later_chains=later)
+            for c, reasons in skipped:
+                print(f"    Skipped {fmt_contract(c)}: {'; '.join(reasons)}")
+            if chosen is None:
+                print(f"    No trustworthy OTM strike within ±{a.strike_window * 100:.0f}% of spot "
+                      f"from the target; leg excluded from totals")
+                continue
+            if skipped and nearest is not None and nearest is not chosen:
+                print(f"    Replacement: {fmt_contract(chosen)}")
+            mid = mid_price(chosen)
+            bid = bid_ask(chosen)[0]
+            iv, iv_src = contract_iv(chosen, spot, T_now, a.rate)
+            live_mid, live_bid, live_iv, live_strike = mid, bid, iv, chosen['strike']
+            src_label = "live quote"
+        else:
+            # Later legs: today's quote for that expiration has 2-6 weeks to expiry, far more than the
+            # ~9 days the call will actually have when it is sold. Price it with Black-Scholes at the
+            # sell-time horizon instead.
+            chosen = nearest_listed_otm(calls, short_target, spot)
+            if chosen is None:
+                print("    No listed OTM strike; leg excluded from totals")
+                continue
+            iv_leg, iv_leg_src = contract_iv(chosen, spot, T_now, a.rate)
+            cands = [(v, lab) for v, lab in ((iv_leg, f"this expiration's chain IV at ${chosen['strike']:g}, {iv_leg_src}"),
+                                             (live_iv, f"leg 1 ${live_strike:g} IV")) if v]
+            if not cands:
+                print("    No usable IV for a sell-time estimate; leg excluded from totals")
+                continue
+            iv, iv_pick = min(cands, key=lambda x: x[0])
+            iv_src = "conservative: " + iv_pick if len(cands) == 2 else iv_pick
+            mid = bs_call(spot, chosen['strike'], T_hold, a.rate, iv)
+            haircut = (live_bid / live_mid) if (live_mid and live_bid) else 1.0
+            bid = mid * haircut
+            src_label = "estimated at sell time (today's spot/IV)"
         credit = mid * mult
         credit_bid = bid * mult
         total_mid += credit
         total_bid += credit_bid
-        T = years_between(now_et, expiry_moment(w['date']))
-        iv, iv_src = contract_iv(chosen, spot, T, a.rate)
         leg = {'date': w['date'], 'sell': w['sell'], 'strike': chosen['strike'], 'mid': mid, 'bid': bid,
-               'iv': iv, 'iv_src': iv_src, 'credit': credit, 'holiday_thu': w['holiday_thu']}
+               'iv': iv, 'iv_src': iv_src, 'credit': credit, 'holiday_thu': w['holiday_thu'],
+               'T_hold': T_hold, 'hold_days': hold_days, 'price_source': src_label, 'live_leg': is_live_leg}
         leg['outcomes'] = leg_outcomes(leg, spot, a, now_et, leap_info)
         leg['leap_info'] = leap_info
         selected.append(leg)
-        print(f"    Selected ${chosen['strike']:g} call @ mid ${mid:.2f} / bid ${bid:.2f} "
-              f"(credit {money(credit)} mid, {money(credit_bid)} bid)")
+        if is_live_leg:
+            print(f"    Selected ${chosen['strike']:g} call @ mid ${mid:.2f} / bid ${bid:.2f} "
+                  f"(credit {money(credit)} mid, {money(credit_bid)} bid)  [{src_label}]")
+            model_sell = bs_call(spot, chosen['strike'], T_hold, a.rate, iv) if iv else None
+            if model_sell is not None:
+                dev = (model_sell / mid - 1) * 100 if mid else 0
+                print(f"    Model check: Black-Scholes at the sell-time horizon ({hold_days} days sell→expiry, "
+                      f"IV {iv * 100:.1f}%) = ${model_sell:.2f} vs live mid ${mid:.2f} ({dev:+.0f}%)")
+        else:
+            ivs_txt = []
+            if iv_leg:
+                ivs_txt.append(f"this expiration's chain {iv_leg * 100:.1f}%")
+            if live_iv:
+                ivs_txt.append(f"leg 1 {live_iv * 100:.1f}%")
+            print(f"    Strike ${chosen['strike']:g} (listed strike nearest {a.weeklyotm} × spot = ${short_target:.2f})")
+            print(f"    Premium {src_label}: Black-Scholes ${mid:.2f} with {hold_days} days sell→expiry "
+                  f"(today's quote for this expiration has {T_now * 365:.0f} days to expiry); "
+                  f"IV {iv * 100:.1f}% [{iv_src}] (candidates: {', '.join(ivs_txt)})")
+            print(f"    Income: {money(credit)} mid, {money(credit_bid)} bid-equivalent "
+                  f"(bid/mid ratio of the leg 1 live quote)")
+            if live_mid:
+                dev = (mid / live_mid - 1) * 100
+                flag = "  ** WARNING: deviates more than 50% from the live near-term quote **" if abs(dev) > 50 else ""
+                print(f"    Sanity check: estimate ${mid:.2f} vs live mid ${live_mid:.2f} of the near-term "
+                      f"{selected[0]['date']:%b %d} ${live_strike:g} call ({dev:+.0f}%){flag}")
         print_leg_outcomes(i, leg, leg['outcomes'], spot, a, leap_mode)
         print()
 
     # ---------------- totals and summary ----------------
     basis = "LEAP cost" if leap_mode else "share cost"
+    if selected:
+        print(f"Weekly income ({a.contracts} contracts, if the short call expires worthless):")
+        print(f"  {'Leg':>3}  {'Sell on':<12} {'Expires':<12} {'Strike':>7} {'Days':>4}  {'Premium/sh':>10}  "
+              f"{'Income (mid)':>12}  {'Income (bid)':>12}  Source")
+        for i, leg in enumerate(selected, 1):
+            print(f"  {i:>3}  {leg['sell']:%a %b %d}  {leg['date']:%a %b %d} {leg['strike']:>7g} {leg['hold_days']:>4}  "
+                  f"{leg['mid']:>10.2f}  {money(leg['credit']):>12}  {money(leg['bid'] * mult):>12}  {leg['price_source']}")
+        n = len(selected)
+        avg_mid = total_mid / n
+        avg_bid = total_bid / n
+        print(f"  Average weekly income: {money(avg_mid)} mid, {money(avg_bid)} bid-equivalent "
+              f"({a.contracts} contracts)")
+        print()
     print(f"Weeks included: {len(selected)} of {len(legs_plan)}")
     print(f"Total estimated income if every short call expires worthless (mid): {money(total_mid)}")
     print(f"Total estimated income if every short call expires worthless (conservative, sell at bid): {money(total_bid)}")
@@ -1408,7 +1489,7 @@ def main():
 
     if selected:
         print(f"\nSummary of outcome probabilities per leg (risk-neutral lognormal, IV from each leg's mid, "
-              f"time = now → expiry, r {a.rate * 100:.1f}%):")
+              f"time = sell → expiry for each leg, r {a.rate * 100:.1f}%):")
         z3 = zone_label(3, leap_mode)
         print(f"  {'Leg':>3}  {'Sell on':<12} {'Expires':<12} {'Strike':>7} {'Prem':>6} {'Breakeven':>9} "
               f"{'Z1 worthless':>12} {'Z2 partial':>10} {'Z3 ' + ('loss' if leap_mode else 'called'):>10} "

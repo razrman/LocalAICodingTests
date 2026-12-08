@@ -104,7 +104,22 @@ Returns are income divided by that cost basis.
 - Each leg is sold on the **Wednesday** (`--sell-day wed`, default) or **Thursday** (`--sell-day thu`) of the week before the expiration week. That's 9 days (Wednesday) or 8 days (Thursday) before a Friday expiration.
 - A weekly expiration whose sell date is before today is skipped. For example, on Tue Dec 8 the Fri Dec 11 expiration is skipped because its sell date, Wed Dec 2, has passed.
 - The next `--weeks` (default 5) remaining weekly expirations become the legs.
-- **All premiums are today's quotes.** For legs whose sell date is in the future, today's quote for that expiration only approximates the premium you'll get on the sell day.
+### Premiums: live for leg 1, estimated at sell time for later legs
+
+John noticed that the earlier 5-week total (about $29,000) was far above the roughly $2,000 per week he actually gets. The cause: legs 2–5 were priced with **today's** quotes for expirations 2–6 weeks out, but each of those calls is really sold on its own sell day, about 8–9 days before expiry.
+
+- **Leg 1** (the next weekly expiration whose sell day is today or later this week) uses the **live quote** (mid and bid).
+- **Legs 2 onward** are **estimated at sell time (today's spot/IV)** with Black-Scholes:
+  - Time: from 4:00 PM ET on that leg's sell day to 4:00 PM ET on its expiration, i.e. (expiry − sell date) calendar days. That's 9 days for a Wednesday sale of a Friday expiration, and 8 days for a holiday-shortened Thursday expiration.
+  - Strike: the listed OTM strike nearest `spot × weeklyotm` (default 1.04). A tie goes to the higher strike.
+  - Spot: today's spot. r: `--rate` (default 4%).
+  - IV: the **lower** of (a) that leg's own expiration chain IV at that strike (solved from today's mid) and (b) leg 1's IV at its strike. Lower IV gives a lower premium, so this is the conservative choice. The output prints both candidates and which one was used.
+  - Bid-equivalent: the estimate × leg 1's live bid/mid ratio.
+- **Sanity check:** for leg 1, the Black-Scholes value at its own sell-time horizon is printed next to the live mid. For each later leg, the estimate is printed next to the live mid of leg 1's near-term (~9-day) call at the target strike. A deviation of more than 50% prints a warning.
+
+### Weekly income
+
+A **Weekly income** table lists each leg's sell day, expiration, strike, days sell→expiry, premium per share, income for the position (mid and bid-equivalent) and the source (live quote or estimated at sell time). Below it is the **average weekly income**, which can be compared directly with a typical weekly premium. The contracts count is printed in the header (default **5 contracts = 500 shares**).
 
 ## Outcome zones at expiration
 
@@ -122,7 +137,7 @@ In `--leap` mode, zone 3 keeps the "Loss (short leg)" wording.
 - `P(S_T <= X) = N( (ln(X/S) - (r - σ²/2) T) / (σ √T) )`.
 - σ is the implied volatility solved with Black-Scholes from the selected contract's **mid** quote. If that fails, Yahoo's `impliedVolatility` is used.
 - r is `--rate` (default 4%). Dividends are ignored.
-- T runs from **now** to 4:00 PM ET on the expiration day, as specified. For legs sold on a future sell day, this is longer than the time from the sale to expiration, so those probabilities are a bit more spread out than the ones you'd see on the sell day.
+- T is each leg's own holding period: from 4:00 PM ET on its **sell day** to 4:00 PM ET on its expiration (~8–9 days), for every leg. For leg 1 the premium is the live quote, which is priced over now→expiry; if the sell day is tomorrow, that's one day longer, so leg 1's risk-neutral EV can be slightly positive.
 - The **1-sigma expected move** is `spot * σ * √T`, and the lognormal ±1σ range `spot * exp(±σ√T)` is also shown.
 - The **risk-neutral expected short-leg P/L** is `P - e^{rT} * BS_call`. It's about $0 by construction, because the premium is roughly the risk-neutral value of the expected payoff. Treat it as a pricing check, not a forecast.
 
@@ -141,9 +156,29 @@ In `--leap` mode, zone 3 keeps the "Loss (short leg)" wording.
 
 ![Leg 1 covered call payoff](docs/payoff_leg1_covered_call.png)
 
-### Result on Dec 8, 2026 (TSLA, after the close, covered-call mode, Friday schedule)
+### Result on Dec 8, 2026 (TSLA, after the close, covered-call mode, Friday schedule, 5 contracts)
 
-The legs are Fri Dec 18, Thu Dec 24, Thu Dec 31, Fri Jan 8 and Fri Jan 15, all $380 calls. Income if every short call expires worthless: **$29,412** mid, **16.1%** of the $182,350 share cost basis (500 shares). Average zone probabilities: Zone 1 worthless 65.2%, Zone 2 partial 8.6%, Zone 3 called away / opportunity cost 26.2%.
+Spot $364.70, target strike 1.04 × spot = $379.29 → $380.
+
+```text
+Weekly income (5 contracts, if the short call expires worthless):
+  Leg  Sell on      Expires       Strike Days  Premium/sh  Income (mid)  Income (bid)  Source
+    1  Wed Dec 09  Fri Dec 18     380    9        7.03        $3,512        $3,500  live quote
+    2  Wed Dec 16  Thu Dec 24     380    8        5.17        $2,584        $2,575  estimated at sell time (today's spot/IV)
+    3  Wed Dec 23  Thu Dec 31     380    8        4.71        $2,353        $2,345  estimated at sell time (today's spot/IV)
+    4  Wed Dec 30  Fri Jan 08     380    9        5.28        $2,641        $2,632  estimated at sell time (today's spot/IV)
+    5  Wed Jan 06  Fri Jan 15     380    9        5.12        $2,558        $2,549  estimated at sell time (today's spot/IV)
+  Average weekly income: $2,730 mid, $2,720 bid-equivalent (5 contracts)
+```
+
+5-week total: **$13,649** mid (was $29,412 when every leg used today's longer-dated quote), 7.5% of the $182,350 share cost basis (500 shares). Average zone probabilities: Zone 1 worthless 71.5%, Zone 2 partial 6.0%, Zone 3 called away / opportunity cost 22.5%.
+
+Compared with John's roughly $2,000 per week, the average of $2,730 is still about 36% higher. Likely reasons:
+- **Strike distance.** The default target is 4% OTM ($380, 4.2% above spot). With `--weeklyotm 1.055` the legs use the $385 strike (5.6% OTM), and the average falls to **$2,071** mid / $2,034 bid-equivalent, close to $2,000. With `--weeklyotm 1.07` ($390, 6.9% OTM) it's $1,521.
+- **Leg 1 is a live quote with 10 days to expiry** (today is Tuesday; it would be sold Wednesday). Its Black-Scholes value at 9 days is $6.43 vs the live $7.03 (−8%). Leg 1 alone is $3,512.
+- **Holiday weeks** (Dec 24, Dec 31) have only 8 days sell→expiry, so their estimates are lower.
+- Later legs use the lower chain IV of their own expiration (47–50% vs leg 1's 53.6%), which already trims them.
+- If the ~$2,000 is net of buybacks (rolling before expiry) rather than the full premium kept at expiry, it would be lower than the gross premium shown here.
 
 ## Momentum / fear-&-greed heuristic
 
