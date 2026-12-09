@@ -33,7 +33,7 @@ requests = None  # imported lazily in new_session(), so --help never loads reque
 # ---- Parameters (defaults; override on the command line, e.g. --ticker AAPL --leapmonth 12) ----
 ticker = "TSLA"
 itmleap = .8
-weeklyotm = 1.04
+weeklyotm = 1.05
 leapyear = 2028
 leapmonth = 1
 contracts = 5
@@ -85,8 +85,8 @@ or positions.json), a Wednesday/Thursday roll recommendation with a stop-loss st
 HELP_EPILOG = """examples:
   python3 option_analysis.py
       Basic run: TSLA covered call, the following week's Friday expiration, sold Wednesday.
-  python3 option_analysis.py --weeklyotm 1.055
-      Short-call strike about 5.5% OTM (listed strike nearest 1.055 x spot).
+  python3 option_analysis.py --weeklyotm 1.06
+      Short-call strike about 6% OTM instead of the default 5% (1.05), using the listed strike nearest 1.06 x spot.
   python3 option_analysis.py --positions positions.json
       Add the roll recommendation and stop-loss check for the open short call(s) in positions.json
       (see positions.example.json).
@@ -94,6 +94,11 @@ HELP_EPILOG = """examples:
       LEAP diagonal: long ITM LEAP (0.8 x spot) instead of shares.
   python3 option_analysis.py --sell-day thu
       Assume the short call is sold on the Thursday of the prior week instead of Wednesday.
+  python3 option_analysis.py --scan
+      Scan the default ticker list (TSLA PLTR COIN MSTR HOOD NVDA AMD AVGO META AMZN GOOGL SPCX),
+      sorted by weekly yield.
+  python3 option_analysis.py --scan NVDA AMD AVGO --capital 100000
+      Scan specific tickers, with $100,000 of capital for the affordable-contracts column.
 """
 
 
@@ -109,7 +114,7 @@ def parse_args(argv=None):
     c.add_argument('--contracts', type=int, default=contracts,
                    help="number of short-call contracts (100 shares each)")
     c.add_argument('--weeklyotm', type=float, default=weeklyotm,
-                   help="short-call target strike as a fraction of spot (1.04 = 4%% OTM)")
+                   help="short-call target strike as a fraction of spot (1.05 = 5%% OTM)")
     c.add_argument('--sell-day', choices=['wed', 'thu'], default='wed',
                    help="day of the prior week on which each weekly short call is sold")
     c.add_argument('--rate', type=float, default=0.04,
@@ -174,6 +179,14 @@ def parse_args(argv=None):
                    help="extra OTM distance (fraction of spot) suggested when the score is Extreme Greed")
     m.add_argument('--momentum-adjust', action='store_true',
                    help="apply the suggested OTM bump to the short-leg target strike (default: suggest only)")
+
+    sc = p.add_argument_group('multi-ticker scan')
+    sc.add_argument('--scan', nargs='*', metavar='TICKER', default=None,
+                    help="scan several tickers at the same target expiration (no momentum, no charts). "
+                         "With no tickers, uses TSLA PLTR COIN MSTR HOOD NVDA AMD AVGO META AMZN GOOGL SPCX")
+    sc.add_argument('--capital', type=float, default=None, metavar='DOLLARS',
+                    help="scan only: capital for the affordable-contracts column "
+                         "(default: cost of 500 TSLA shares at spot)")
 
     o = p.add_argument_group('output / charts')
     o.add_argument('--chart', action=argparse.BooleanOptionalAction, default=True,
@@ -244,6 +257,8 @@ def fetch_chain(s, ticker, crumb, date=None):
         if r.status_code == 200 and result:
             return result[0]
         err = chain.get('error') or (data.get('finance') or {}).get('error')
+        if r.status_code == 200 and not err and result == []:
+            err = "Yahoo returned no option-chain result (unknown ticker or no listed options)"
         problems.append(f"{base}: HTTP {r.status_code}, error {err}")
     raise YahooError(f"Option chain request failed for {ticker}. " + " | ".join(problems))
 
@@ -286,7 +301,7 @@ def quote_problems(opt, a, today_et):
     else:
         mid = (bid + ask) / 2
         if (ask - bid) / mid > a.max_spread and (ask - bid) > a.max_abs_spread:
-            reasons.append(f"wide spread {(ask - bid) / mid * 100:.0f}%")
+            reasons.append(f"wide spread {(ask - bid) / mid * 100:.1f}%")
     ltd = opt.get('lastTradeDate')
     if ltd:
         lt_day = dt.datetime.fromtimestamp(ltd, ET).date()
@@ -1285,6 +1300,310 @@ def stop_loss_check(a, K, expiry, spot, buyback, delta, sell_prem, sell_spot, C,
             print(f"    Note: the long LEAP still covers the short call, and at the cap the combined position is up "
                   f"{money(called)} vs the sell-time price (approx., intrinsic). The stop mainly protects against capped upside.")
 
+
+# ---------------- multi-ticker scan ----------------
+
+SCAN_DEFAULT_TICKERS = ['TSLA', 'PLTR', 'COIN', 'MSTR', 'HOOD', 'NVDA', 'AMD', 'AVGO',
+                        'META', 'AMZN', 'GOOGL', 'SPCX']
+QUOTE_SUMMARY_URLS = ['https://query2.finance.yahoo.com/v10/finance/quoteSummary/',
+                      'https://query1.finance.yahoo.com/v10/finance/quoteSummary/']
+
+
+def _raw(x):
+    if isinstance(x, dict):
+        return x.get('raw')
+    return x
+
+
+def fetch_earnings(s, ticker, crumb, quote):
+    """Next earnings date: quoteSummary calendarEvents first, then the option-chain quote fields.
+    Returns (date or None, is_estimate or None, source)."""
+    for base in QUOTE_SUMMARY_URLS:
+        try:
+            r = s.get(base + ticker, params={'modules': 'calendarEvents', 'crumb': crumb}, timeout=20)
+            res = ((r.json().get('quoteSummary') or {}).get('result')) or []
+        except Exception:
+            continue
+        if r.status_code == 200 and res:
+            earn = ((res[0].get('calendarEvents') or {}).get('earnings')) or {}
+            dates = [_raw(d) for d in (earn.get('earningsDate') or []) if _raw(d)]
+            if dates:
+                d = dt.datetime.fromtimestamp(min(dates), ET).date()
+                return d, earn.get('isEarningsDateEstimate'), 'calendarEvents'
+    for key in ('earningsTimestampStart', 'earningsTimestamp', 'earningsTimestampEnd'):
+        v = quote.get(key)
+        if v:
+            return dt.datetime.fromtimestamp(v, ET).date(), None, 'quote.' + key
+    return None, None, None
+
+
+def scan_ticker(s, crumb, tk, a, today_et, now_et, exp_mon):
+    """Collect scan data for one ticker at the target expiration week. Never raises for data problems."""
+    row = {'ticker': tk, 'notes': [], 'status': 'ok'}
+    try:
+        base = fetch_chain(s, tk, crumb)
+    except YahooError as e:
+        row['status'] = 'no data'
+        detail = str(e)
+        if "no option-chain result" in detail:
+            detail = "unknown ticker or no listed options"
+        else:
+            detail = detail[:200]
+        row['notes'].append(f"{tk}: no option-chain data from Yahoo ({detail})")
+        return row
+    quote = base.get('quote') or {}
+    spot = quote.get('regularMarketPrice')
+    exp_dates = sorted(base.get('expirationDates') or [])
+    row['spot'] = spot
+    if not spot or not exp_dates:
+        row['status'] = 'no data'
+        row['notes'].append(f"{tk}: Yahoo returned {'no spot price' if not spot else 'no expiration dates'}")
+        return row
+
+    weekly = [w for w in weekly_expirations(exp_dates) if w['date'] >= today_et]
+    row['n_weekly'] = len(weekly)
+    target = None
+    for w in weekly:
+        if week_monday(w['date']) == exp_mon:
+            target = dict(w, sell=sell_date_for(w['date'], a.sell_day))
+    if target is None:
+        row['status'] = 'no weekly'
+        nxt = weekly[0]['date'] if weekly else None
+        row['notes'].append(f"{tk}: no Friday/Thursday weekly expiration in the target week of {exp_mon:%b %d}"
+                            + (f" (next weekly listed: {nxt:%b %d})" if nxt else ""))
+        return row
+    row['target'] = target
+
+    # chains: target + up to 2 later weekly expirations (term-structure check)
+    later_weekly = [x for x in weekly if x['date'] > target['date']][:2]
+    chains = {}
+    for x in [target] + later_weekly:
+        try:
+            chains[x['unix']] = fetch_chain(s, tk, crumb, x['unix'])
+        except YahooError:
+            chains[x['unix']] = None
+    tchain = chains.get(target['unix'])
+    calls = calls_of(tchain) if tchain else []
+    if not calls:
+        row['status'] = 'no calls'
+        row['notes'].append(f"{tk}: no calls listed for {target['date']:%b %d}")
+        return row
+    later = [(x['date'], calls_of(chains[x['unix']])) for x in later_weekly if chains.get(x['unix'])]
+
+    T_now = years_between(now_et, expiry_moment(target['date']))
+    hold_days = (target['date'] - target['sell']).days
+    T_hold = hold_days / 365.0
+
+    # ATM IV: nearest-to-spot call and put of the target expiration
+    opt = (tchain.get('options') or [{}])[0]
+    ivs = []
+    for side, is_call in ((calls, True), (opt.get('puts') or [], False)):
+        if not side or T_now <= 0:
+            continue
+        k = min(side, key=lambda x: abs(x['strike'] - spot))
+        m = mid_price(k)
+        if m:
+            if is_call:
+                iv = implied_vol(m, spot, k['strike'], T_now, a.rate)
+            else:
+                iv = implied_vol(m + spot - k['strike'] * math.exp(-a.rate * T_now), spot, k['strike'], T_now, a.rate)
+            if iv:
+                ivs.append(iv)
+    row['atm_iv'] = sum(ivs) / len(ivs) if ivs else None
+
+    try:
+        closes, _ = fetch_history(s, tk, crumb)
+        row['rv20'] = realized_vol(closes, 20)
+    except (YahooError, ValueError, KeyError, ZeroDivisionError):
+        row['rv20'] = None
+
+    # call nearest to spot x weeklyotm (any strike), plus quote-quality result
+    otm_target = spot * a.weeklyotm
+    near = min(calls, key=lambda c: (abs(c['strike'] - otm_target), -c['strike']))
+    reasons = quote_problems(near, a, today_et)
+    t = term_structure_problem(near, later, a, today_et)
+    if t:
+        reasons.append(t)
+    if near['strike'] <= spot:
+        reasons.append("strike not OTM")
+    row['call'] = near
+    row['otm_target'] = otm_target
+    row['reasons'] = reasons
+    bid, ask = bid_ask(near)
+    mid = mid_price(near)
+    row['bid'], row['ask'], row['mid'] = bid, ask, mid
+    row['spread_pct'] = ((ask - bid) / mid * 100) if mid else None
+    row['oi'] = near.get('openInterest') or 0
+    row['vol'] = near.get('volume') or 0
+
+    # replacement: what the main mode would pick (first trustworthy OTM candidate)
+    chosen, _, _ = select_contract(calls, otm_target, spot, a, today_et, otm=True, later_chains=later)
+    if reasons and chosen is not None and chosen is not near:
+        row['replacement'] = chosen
+
+    if mid:
+        row['prem_ct_mid'] = mid * 100
+        row['yield_mid'] = mid / spot * 100
+    if bid > 0:
+        row['prem_ct_bid'] = bid * 100
+        row['yield_bid'] = bid / spot * 100
+    iv_k, iv_src = contract_iv(near, spot, T_now, a.rate)
+    row['iv_k'] = iv_k
+    if iv_k:
+        row['p_worthless'] = prob_below(near['strike'], spot, T_hold, a.rate, iv_k)
+    row['hold_days'] = hold_days
+
+    ed, est, src = fetch_earnings(s, tk, crumb, quote)
+    row['earnings'] = ed
+    row['earnings_est'] = est
+    row['earnings_src'] = src
+    if ed and today_et <= ed <= target['date']:
+        row['earnings_before'] = True
+    return row
+
+
+def _f(x, fmt, dash='-'):
+    return format(x, fmt) if x is not None else dash
+
+
+def run_scan(a, s, crumb, today_et, now_et):
+    tickers = [t.upper() for t in (a.scan if a.scan else SCAN_DEFAULT_TICKERS)]
+    seen = set()
+    tickers = [t for t in tickers if not (t in seen or seen.add(t))]
+
+    this_mon = week_monday(today_et)
+    if today_et.weekday() <= 3:
+        exp_mon = this_mon + dt.timedelta(days=7)
+        rule = f"run on {today_et:%A} (Mon-Thu): target = Friday of the following week"
+    else:
+        exp_mon = this_mon + dt.timedelta(days=14)
+        rule = f"run on {today_et:%A} (Fri-Sun): target = Friday of the week after the upcoming sell day's week"
+
+    # capital: --capital, else cost of 500 TSLA shares at spot
+    capital = a.capital
+    capital_src = '--capital'
+    if capital is None:
+        try:
+            tq = (fetch_chain(s, 'TSLA', crumb).get('quote') or {})
+            if tq.get('regularMarketPrice'):
+                capital = 500 * tq['regularMarketPrice']
+                capital_src = f"cost of 500 TSLA shares at ${tq['regularMarketPrice']:.2f}"
+        except YahooError:
+            pass
+
+    rows = []
+    for tk in tickers:
+        try:
+            rows.append(scan_ticker(s, crumb, tk, a, today_et, now_et, exp_mon))
+        except Exception as e:  # keep scanning the other tickers
+            rows.append({'ticker': tk, 'status': 'error', 'notes': [f"{tk}: unexpected error {type(e).__name__}: {e}"]})
+
+    targets = [r['target'] for r in rows if r.get('target')]
+    print()
+    print(f"=== Multi-ticker covered-call scan ({len(tickers)} tickers) ===")
+    if targets:
+        t0 = targets[0]
+        print(f"Target expiration: {exp_dt_short(t0)}; sell day {t0['sell']:%a %b %d, %Y}; "
+              f"{(t0['date'] - t0['sell']).days} days sell→expiry ({rule}).")
+        others = sorted(set(t['date'] for t in targets if t['date'] != t0['date']))
+        if others:
+            print("  Note: some tickers' target expiration differs: " + ", ".join(f"{d:%a %b %d}" for d in others))
+    else:
+        print(f"Target expiration week: {exp_mon:%b %d} ({rule}). No ticker has a weekly expiration there.")
+    print(f"Short-call strike target: spot × {a.weeklyotm:g}. "
+          + (f"Capital: {money(capital)} ({capital_src})." if capital else "Capital: n/a (TSLA spot unavailable; use --capital)."))
+    print(f"Quote checks: bid & ask > 0; spread/mid <= {a.max_spread * 100:.0f}% (or spread <= ${a.max_abs_spread:.2f}); "
+          f"last trade within {a.max_trade_age} trading days; OI + volume >= {a.min_open_interest}; "
+          f"mid <= {a.term_ratio:g}x lowest later-expiration mid at the same strike.")
+    print()
+
+    cols = [('Ticker', 12, '<'), ('Spot', 9, '>'), ('Wkly', 4, '>'), ('ATM IV', 7, '>'), ('RV20', 7, '>'),
+            ('Strike', 7, '>'), ('Bid', 7, '>'), ('Mid', 7, '>'), ('Spr%', 5, '>'), ('OI', 6, '>'), ('Vol', 6, '>'),
+            ('QQ', 4, '>'), ('Prem/ct mid', 11, '>'), ('Prem/ct bid', 11, '>'), ('Wk yld', 7, '>'),
+            ('Ann×52', 7, '>'), ('100 sh cost', 11, '>'), ('Afford', 6, '>'), ('P(worthl)', 9, '>'),
+            ('Earnings', 12, '>'), ('Liq', 12, '<')]
+    sep = '  '
+
+    def fmt_row(vals):
+        return sep.join(f"{v:{al}{w}}" for v, (_, w, al) in zip(vals, cols))
+
+    print(fmt_row([c[0] for c in cols]))
+    print('-' * (sum(c[1] for c in cols) + len(sep) * (len(cols) - 1)))
+    ok_rows = [r for r in rows if r['status'] == 'ok']
+    bad_rows = [r for r in rows if r['status'] != 'ok']
+    ok_rows.sort(key=lambda r: -(r.get('yield_mid') or -1))
+    notes = []
+    for r in ok_rows + bad_rows:
+        tk = r['ticker']
+        if r['status'] != 'ok':
+            spot_txt = f"{r['spot']:.2f}" if r.get('spot') else '-'
+            print(fmt_row([tk, spot_txt] + [''] * (len(cols) - 3) + [r['status']]))
+            notes.extend(r['notes'])
+            continue
+        c = r['call']
+        liq = []
+        for why in r['reasons']:
+            if why.startswith('wide spread') or why in ('no bid', 'no ask'):
+                liq.append('spread')
+            elif why.startswith('open interest'):
+                liq.append('OI')
+            elif why.startswith('last traded') or why == 'no last-trade date':
+                liq.append('stale')
+            elif 'later-expiration' in why:
+                liq.append('term')
+            else:
+                liq.append(why)
+        liq_txt = ",".join(dict.fromkeys(liq)) if liq else 'ok'
+        wk = 'yes' if r.get('n_weekly', 0) >= 2 else 'no'
+        afford = int(capital // (100 * r['spot'])) if capital else None
+        earn = r.get('earnings')
+        earn_txt = f"{earn:%b %d}" if earn else '-'
+        if earn and r.get('earnings_est'):
+            earn_txt += '*'
+        if r.get('earnings_before'):
+            earn_txt += ' !'
+        pct = lambda x: f"{x * 100:.1f}%" if x else '-'
+        pct2 = lambda x: f"{x:.2f}%" if x is not None else '-'
+        print(fmt_row([
+            tk, f"{r['spot']:.2f}", wk, pct(r.get('atm_iv')), pct(r.get('rv20')), f"{c['strike']:g}",
+            f"{r['bid']:.2f}", _f(r['mid'], '.2f'), _f(r['spread_pct'], '.1f'), f"{r['oi']}", f"{r['vol']}",
+            'pass' if not r['reasons'] else 'FAIL',
+            _f(r.get('prem_ct_mid'), ',.0f'), _f(r.get('prem_ct_bid'), ',.0f'),
+            pct2(r.get('yield_mid')), (f"{r['yield_mid'] * 52:.0f}%" if r.get('yield_mid') is not None else '-'),
+            f"{100 * r['spot']:,.0f}", _f(afford, 'd'),
+            pct(r.get('p_worthless')), earn_txt, liq_txt]))
+        if r['reasons']:
+            notes.append(f"{tk}: nearest call ${c['strike']:g} fails quote checks: " + "; ".join(r['reasons']))
+        if r.get('replacement') is not None:
+            rc = r['replacement']
+            rm = mid_price(rc)
+            notes.append(f"{tk}: main-mode replacement would be the ${rc['strike']:g} call"
+                         + (f" (mid ${rm:.2f}, weekly yield {rm / r['spot'] * 100:.2f}%)" if rm else ""))
+        if r.get('earnings_before'):
+            est_txt = " (estimated date)" if r.get('earnings_est') else ""
+            notes.append(f"{tk}: EARNINGS BEFORE EXPIRY — earnings {earn:%a %b %d, %Y}{est_txt}, "
+                         f"expiration {r['target']['date']:%a %b %d}")
+        if abs(c['strike'] - r['otm_target']) > 0.015 * r['spot']:
+            notes.append(f"{tk}: nearest listed strike ${c['strike']:g} is {abs(c['strike'] - r['otm_target']) / r['spot'] * 100:.1f}% "
+                         f"of spot away from the target ${r['otm_target']:.2f}")
+        if r.get('atm_iv') and r.get('rv20') and r['atm_iv'] > 1.5 * r['rv20']:
+            notes.append(f"{tk}: ATM IV {r['atm_iv'] * 100:.1f}% is well above 20-day realized vol {r['rv20'] * 100:.1f}%")
+
+    print()
+    print("Columns: Wkly = at least 2 upcoming Friday/Thursday expirations listed; ATM IV = target-expiration ATM call/put; "
+          "RV20 = 20-day realized vol;")
+    print("  Spr% = (ask − bid) / mid; QQ = quote-quality checks for the nearest call; Prem/ct = premium per contract "
+          "(×100); Wk yld = mid / spot;")
+    print("  Ann×52 = Wk yld × 52 (simple, not compounded); Afford = contracts coverable with the capital (100 shares each);")
+    print("  P(worthl) = risk-neutral probability S ≤ strike at expiry over the sell→expiry horizon, IV from the call's mid;")
+    print("  Earnings: * = estimated date, ! = EARNINGS BEFORE EXPIRY; Liq: spread / OI / stale / term = failed check, ok = passes.")
+    print("Sorted by weekly yield (mid), highest first; tickers without data are listed last.")
+    if notes:
+        print("\nNotes:")
+        for n in notes:
+            print(f"  - {n}")
+    return 0
+
 def main():
     a = parse_args()
     today = dt.datetime.now(UTC).date()
@@ -1292,6 +1611,13 @@ def main():
     today_et = now_et.date()
 
     s = new_session()
+    if a.scan is not None:
+        try:
+            crumb = get_crumb(s)
+        except YahooError as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        return run_scan(a, s, crumb, today_et, now_et)
     try:
         crumb = get_crumb(s)
         print("Fetching base option chain...")
@@ -1424,7 +1750,7 @@ def main():
 
     leg = None
     u = w['unix']
-    print(f"Short call for expiration {exp_dt_short(w)} ({a.weeklyotm} OTM, target strike ${short_target:.2f}):")
+    print(f"Short call for expiration {exp_dt_short(w)} ({a.weeklyotm} × spot OTM, target strike ${short_target:.2f}):")
     calls = chains.get(u)
     if calls:
         later = [(x['date'], chains[x['unix']]) for x in later_weekly if chains.get(x['unix'])]

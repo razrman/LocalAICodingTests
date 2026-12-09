@@ -45,7 +45,7 @@ The system Python 3.9 prints a harmless `NotOpenSSLWarning` from urllib3 (it is 
 Parameters are at the top of the script and can also be overridden on the command line:
 
 ```zsh
-python option_analysis.py --ticker AAPL --itmleap 0.8 --weeklyotm 1.04 --leapyear 2028 --leapmonth 12 --contracts 5
+python option_analysis.py --ticker AAPL --itmleap 0.8 --weeklyotm 1.05 --leapyear 2028 --leapmonth 12 --contracts 5
 python option_analysis.py --max-spread 0.20 --max-trade-age 3 --min-open-interest 0 --strike-window 0.05 --term-ratio 1.5
 python option_analysis.py --sell-day thu          # sell on the prior week's Thursday instead of Wednesday
 python option_analysis.py --leap                  # LEAP diagonal instead of covered call
@@ -127,6 +127,64 @@ The script now analyzes exactly **one** short call, priced with its **live quote
 | Fri Dec 11 – Sun Dec 13, 2026 | Thu Dec 24, 2026 (holiday-shortened week) | Wed Dec 16 |
 | Mon Dec 14 – Thu Dec 17, 2026 | Thu Dec 24, 2026 (holiday-shortened week) | Wed Dec 16 |
 
+## Multi-ticker scan (`--scan`)
+
+`python3 option_analysis.py --scan` compares covered-call weekly income across several tickers at the **same target expiration** as the normal mode (the following week's Friday, or the Thursday of a holiday-shortened week). `--scan NVDA AMD AVGO` scans only the tickers you list. With no tickers, the default list is:
+
+`TSLA PLTR COIN MSTR HOOD NVDA AMD AVGO META AMZN GOOGL SPCX`
+
+Scan mode uses the same Yahoo cookie/crumb/v7 access and the same quote-quality checks as the normal mode. It skips momentum and charts and does not read or write `positions.json`. A ticker that fails (unknown symbol, no option data, no weekly expiration in the target week) is listed at the bottom of the table with a note; the other tickers still run.
+
+For each ticker the table shows:
+
+- **Spot**, and **Wkly**: `yes` if Yahoo lists at least 2 upcoming Friday/Thursday weekly expirations.
+- **ATM IV** (average of the ATM call and put IV on the target expiration) and **RV20** (20-day realized volatility from daily closes).
+- The **call nearest spot × `--weeklyotm`** (default **1.05**, 5% OTM): strike, bid, mid, **Spr%** = (ask − bid) / mid, open interest, volume, and **QQ** pass/fail for the quote-quality checks.
+- **Prem/ct** at mid and at bid (per contract, ×100).
+- **Wk yld** = mid / spot, and **Ann×52** = Wk yld × 52 (simple, not compounded).
+- **100 sh cost**, and **Afford**: how many contracts (100 shares each) the capital covers. `--capital DOLLARS` sets it; the default is the cost of 500 TSLA shares at the live TSLA spot.
+- **P(worthl)**: risk-neutral lognormal probability that the stock is at or below the strike at expiration, over the sell→expiry horizon, using the IV implied by the call's mid.
+- **Earnings**: next earnings date (`*` = estimated). `!` marks **EARNINGS BEFORE EXPIRY** (earnings on or before the expiration), repeated in the notes.
+- **Liq**: which check failed (`spread`, `OI`, `stale`, `term`), or `ok`.
+
+Rows are sorted by weekly yield (mid), highest first. If the nearest strike fails the quote checks and the normal mode would choose a different strike, a note shows that replacement strike.
+
+```zsh
+python3 option_analysis.py --scan
+python3 option_analysis.py --scan NVDA AMD AVGO --capital 100000
+```
+
+### Scan on Wed Dec 9, 2026 (default list, `--weeklyotm 1.05`)
+
+Target expiration Fri Dec 18, 2026, sold Wed Dec 9. Capital: $177,930 (cost of 500 TSLA shares at $355.86).
+
+```text
+Ticker             Spot  Wkly   ATM IV     RV20   Strike      Bid      Mid   Spr%      OI     Vol    QQ  Prem/ct mid  Prem/ct bid   Wk yld   Ann×52  100 sh cost  Afford  P(worthl)      Earnings  Liq
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+MSTR              70.16   yes   110.1%   105.8%       74     3.10     3.15    3.2    1053     675  pass          315          310    4.49%     233%        7,016      25      65.5%       Feb 04*  ok
+AMD              434.43   yes    87.7%   106.8%      455    15.15    15.38    2.9     427     239  pass        1,538        1,515    3.54%     184%       43,442       4      65.6%       Feb 02*  ok
+AVGO             313.83   yes    86.3%    75.4%      330    10.00    10.07    1.5    7833    2594  pass        1,007        1,000    3.21%     167%       31,383       5      67.1%      Dec 09 !  ok
+NVDA             132.24   yes    84.5%   125.8%      139     4.20     4.22    1.2    2299     358  pass          422          420    3.19%     166%       13,224      13      67.1%       Feb 24*  ok
+COIN             108.00   yes    85.7%    85.4%      113     3.20     3.42   13.1     803     301  pass          342          320    3.17%     165%       10,800      16      66.2%       Feb 11*  ok
+HOOD              71.98   yes    78.7%    73.2%       76     1.77     1.84    8.1    3657     667  pass          184          177    2.56%     133%        7,198      24      69.7%       Feb 10*  ok
+SPCX             137.64   yes    64.6%    57.5%      145     2.71     2.75    2.9   27089    6806  pass          275          271    2.00%     104%       13,764      12      71.3%       Feb 09*  ok
+TSLA             355.86   yes    55.3%    72.0%    372.5     5.40     5.60    7.1     350     346  pass          560          540    1.57%      82%       35,586       5      72.0%       Jan 27*  ok
+PLTR             187.58   yes    56.9%    63.2%    197.5     2.50     2.59    6.9     294     140  pass          259          250    1.38%      72%       18,758       9      74.6%       Feb 01*  ok
+META             649.43   yes    47.3%    47.0%      680     7.25     7.30    1.4   11759     308  pass          730          725    1.12%      58%       64,943       2      75.2%       Jan 27*  ok
+GOOGL            282.62   yes    43.4%    46.1%    297.5     2.16     2.25    8.0     866     103  pass          225          216    0.80%      41%       28,262       6      79.6%       Feb 03*  ok
+AMZN             258.52   yes    41.2%    38.6%    272.5     1.64     1.73   11.0    2122     177  pass          174          164    0.67%      35%       25,852       6      81.4%       Feb 04*  ok
+
+Columns: Wkly = at least 2 upcoming Friday/Thursday expirations listed; ATM IV = target-expiration ATM call/put; RV20 = 20-day realized vol;
+  Spr% = (ask − bid) / mid; QQ = quote-quality checks for the nearest call; Prem/ct = premium per contract (×100); Wk yld = mid / spot;
+  Ann×52 = Wk yld × 52 (simple, not compounded); Afford = contracts coverable with the capital (100 shares each);
+  P(worthl) = risk-neutral probability S ≤ strike at expiry over the sell→expiry horizon, IV from the call's mid;
+  Earnings: * = estimated date, ! = EARNINGS BEFORE EXPIRY; Liq: spread / OI / stale / term = failed check, ok = passes.
+Sorted by weekly yield (mid), highest first; tickers without data are listed last.
+
+Notes:
+  - AVGO: EARNINGS BEFORE EXPIRY — earnings Wed Dec 09, 2026, expiration Fri Dec 18
+```
+
 ## Income this week
 
 The **Income this week** block shows the premium for the position at mid and at bid, and the return on the cost basis (share cost, or LEAP cost in `--leap` mode) **for the week**. A secondary line gives a simple annualized figure (×52, assuming the same premium every week, not compounded). The contracts count is printed in the header (default **5 contracts = 500 shares**).
@@ -162,7 +220,7 @@ In `--leap` mode, zone 3 keeps the "Loss (short leg)" wording.
 
 ### Result on Tue Dec 8, 2026 (TSLA, covered-call mode, 5 contracts)
 
-Spot $364.70. Run on Tuesday (Mon–Thu), so the target is the following week's Friday, **Fri Dec 18, 2026**, sold **Wed Dec 9**. Selected $380 call (1.04 × spot = $379.29): mid $7.03, bid $7.00.
+Spot $364.70. Run on Tuesday (Mon–Thu), so the target is the following week's Friday, **Fri Dec 18, 2026**, sold **Wed Dec 9**. Selected $380 call (1.04 × spot = $379.29; that run's `--weeklyotm` default was 1.04, now 1.05): mid $7.03, bid $7.00.
 
 - Income this week if the call expires worthless: **$3,512** mid, **$3,500** bid.
 - Return on the $182,350 share cost for the week: **1.93%** mid, 1.92% bid. Simple annualized (×52): 100.2% mid.
