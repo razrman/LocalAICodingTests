@@ -99,6 +99,18 @@ HELP_EPILOG = """examples:
       sorted by weekly yield.
   python3 option_analysis.py --scan NVDA AMD AVGO --capital 100000
       Scan specific tickers, with $100,000 of capital for the affordable-contracts column.
+  python3 option_analysis.py --scan --target-income 2000 2500
+      Scan the default list, sizing each ticker's contract count for $2,000-$2,500 of weekly premium at bid.
+
+scan "Sizing & consensus" table (printed after the scan table, sorted by capital needed):
+  Target income: --target-income LOW HIGH (default 2100 2350). Contracts = smallest count whose premium at
+  bid reaches LOW; Fits = OVER when that count's bid premium exceeds HIGH (no count fits; notes list the
+  nearest counts). Capital = Contracts x 100 x spot.
+  Analyst consensus: Yahoo quoteSummary financialData (recommendationKey, recommendationMean 1-5,
+  numberOfAnalystOpinions, targetMeanPrice, target low/high) and forward P/E.
+  * Analyst target = mean of Yahoo's analyst 12-month price targets; a consensus opinion, not a valuation
+  or forecast. Shown as the % difference from spot: (below target) = mean target >= 10% above spot,
+  (above target) = mean target below spot, (near target) = otherwise.
 """
 
 
@@ -187,6 +199,10 @@ def parse_args(argv=None):
     sc.add_argument('--capital', type=float, default=None, metavar='DOLLARS',
                     help="scan only: capital for the affordable-contracts column "
                          "(default: cost of 500 TSLA shares at spot)")
+    sc.add_argument('--target-income', nargs=2, type=float, default=[2100.0, 2350.0], metavar=('LOW', 'HIGH'),
+                    help="scan only: weekly premium range at bid for the Sizing & consensus table; shows the "
+                         "smallest contract count whose bid premium reaches LOW and flags OVER if it exceeds HIGH "
+                         "(default: 2100 2350)")
 
     o = p.add_argument_group('output / charts')
     o.add_argument('--chart', action=argparse.BooleanOptionalAction, default=True,
@@ -1466,6 +1482,146 @@ def _f(x, fmt, dash='-'):
     return format(x, fmt) if x is not None else dash
 
 
+def fetch_consensus(s, ticker, crumb):
+    """Analyst consensus from Yahoo quoteSummary financialData (+ forward P/E from
+    defaultKeyStatistics / summaryDetail). Returns a dict; never raises."""
+    out = {'consensus_error': None}
+    last = None
+    for base in QUOTE_SUMMARY_URLS:
+        try:
+            r = s.get(base + ticker, timeout=20,
+                      params={'modules': 'financialData,defaultKeyStatistics,summaryDetail', 'crumb': crumb})
+            j = r.json()
+        except Exception as e:
+            last = f"{type(e).__name__}: {e}"
+            continue
+        qs = j.get('quoteSummary') or {}
+        res = qs.get('result') or []
+        if r.status_code == 200 and res:
+            fd = res[0].get('financialData') or {}
+            ks = res[0].get('defaultKeyStatistics') or {}
+            sd = res[0].get('summaryDetail') or {}
+            out['rec_key'] = fd.get('recommendationKey') or None
+            if out['rec_key'] in ('none', ''):
+                out['rec_key'] = None
+            out['rec_mean'] = _raw(fd.get('recommendationMean'))
+            out['n_analysts'] = _raw(fd.get('numberOfAnalystOpinions'))
+            out['target_mean'] = _raw(fd.get('targetMeanPrice'))
+            out['target_low'] = _raw(fd.get('targetLowPrice'))
+            out['target_high'] = _raw(fd.get('targetHighPrice'))
+            fpe = _raw(ks.get('forwardPE'))
+            if fpe is None:
+                fpe = _raw(sd.get('forwardPE'))
+            out['fwd_pe'] = fpe
+            return out
+        err = qs.get('error') or {}
+        last = err.get('description') or f"HTTP {r.status_code}"
+        if r.status_code == 404:
+            break
+    out['consensus_error'] = last or 'no response'
+    return out
+
+
+def analyst_target_position(spot, target_mean):
+    """Where spot sits relative to the mean analyst 12-month target:
+    'below target' if the mean target is >= 10% above spot, 'above target' if it is below spot, else 'near target'."""
+    if not spot or not target_mean:
+        return None
+    if target_mean >= spot * 1.10:
+        return 'below target'
+    if target_mean < spot:
+        return 'above target'
+    return 'near target'
+
+
+def size_for_income(prem_bid, prem_mid, spot, low, high):
+    """Smallest contract count n whose premium at bid n * prem_bid >= low.
+    Returns dict with n, premiums at bid/mid, fits ('yes'/'OVER'), capital, and nearest counts."""
+    if not prem_bid or prem_bid <= 0:
+        return None
+    n = max(1, math.ceil(low / prem_bid - 1e-9))
+    d = {'n': n, 'prem_bid_n': n * prem_bid,
+         'prem_mid_n': n * prem_mid if prem_mid is not None else None,
+         'capital': n * 100 * spot}
+    d['fits'] = 'yes' if d['prem_bid_n'] <= high + 1e-9 else 'OVER'
+    if d['fits'] == 'OVER':
+        d['below'] = (n - 1, (n - 1) * prem_bid)  # n-1 may be 0
+    return d
+
+
+def print_sizing_table(rows, a):
+    low, high = a.target_income
+    print()
+    print(f"=== Sizing & consensus (target income ${low:,.0f}-${high:,.0f} per week at bid) ===")
+    cols = [('Ticker', 12, '<'), ('Spot', 9, '>'), ('Contracts', 9, '>'), ('Prem@bid', 9, '>'),
+            ('Prem@mid', 9, '>'), ('Fits', 5, '>'), ('Capital', 11, '>'), ('Rating', 10, '<'),
+            ('Mean(1-5)', 9, '>'), ('#Analysts', 9, '>'), ('Target mean', 11, '>'), ('Low-High', 17, '>'),
+            ('Analyst target*', 24, '<'), ('Fwd P/E', 7, '>')]
+    sep = '  '
+
+    def fmt_row(vals):
+        return sep.join(f"{v:{al}{w}}" for v, (_, w, al) in zip(vals, cols)).rstrip()
+
+    print(fmt_row([c[0] for c in cols]))
+    print('-' * (sum(c[1] for c in cols) + len(sep) * (len(cols) - 1)))
+    notes = []
+    sized = [r for r in rows if r.get('sizing')]
+    unsized = [r for r in rows if not r.get('sizing')]
+    sized.sort(key=lambda r: r['sizing']['capital'])
+    for r in sized + unsized:
+        tk = r['ticker']
+        spot = r.get('spot')
+        z = r.get('sizing')
+        if z:
+            sizing_cells = [str(z['n']), f"{z['prem_bid_n']:,.0f}",
+                            f"{z['prem_mid_n']:,.0f}" if z.get('prem_mid_n') is not None else '-',
+                            z['fits'], f"{z['capital']:,.0f}"]
+        else:
+            sizing_cells = ['-', '-', '-', '-', '-']
+        up = r.get('upside')
+        if up is not None and r.get('target_pos'):
+            at_txt = f"{up:+.1f}% ({r['target_pos']})"
+        else:
+            at_txt = '-'
+        lo, hi = r.get('target_low'), r.get('target_high')
+        rng = f"{lo:,.0f}-{hi:,.0f}" if lo and hi else '-'
+        cons_cells = [r.get('rec_key') or '-', _f(r.get('rec_mean'), '.2f'),
+                      _f(r.get('n_analysts'), 'd') if r.get('n_analysts') is not None else '-',
+                      f"{r['target_mean']:,.2f}" if r.get('target_mean') else '-', rng,
+                      at_txt, _f(r.get('fwd_pe'), '.1f')]
+        print(fmt_row([tk, f"{spot:.2f}" if spot else '-'] + sizing_cells + cons_cells))
+
+        if z and z['fits'] == 'OVER':
+            nb, pb = z['below']
+            parts = []
+            if nb >= 1:
+                parts.append(f"{nb} contract{'s' if nb != 1 else ''} = ${pb:,.0f} at bid (below ${low:,.0f})")
+            parts.append(f"{z['n']} contract{'s' if z['n'] != 1 else ''} = ${z['prem_bid_n']:,.0f} at bid "
+                         f"(above ${high:,.0f})")
+            notes.append(f"{tk}: no contract count lands in ${low:,.0f}-${high:,.0f} at bid "
+                         f"(${r['prem_ct_bid']:,.0f}/contract); nearest: " + ", ".join(parts))
+        elif not z and r.get('status') == 'ok':
+            notes.append(f"{tk}: no bid on the selected call, so the target-income count can't be computed")
+        if r.get('consensus_error'):
+            notes.append(f"{tk}: no analyst consensus from Yahoo ({r['consensus_error']})")
+        elif not r.get('target_mean') and not r.get('rec_key'):
+            notes.append(f"{tk}: Yahoo returned no analyst rating or price target")
+    print()
+    print(f"Columns: Contracts = smallest number of contracts whose premium at bid reaches ${low:,.0f}; "
+          "Prem@bid / Prem@mid = that count x premium per contract;")
+    print(f"  Fits = yes if Prem@bid <= ${high:,.0f}, OVER if not (then no count fits the range; see notes); "
+          "Capital = Contracts x 100 x spot;")
+    print("  Rating / Mean(1-5) / #Analysts / Target mean / Low-High = Yahoo analyst consensus "
+          "(financialData; 1 = strong buy, 5 = sell);")
+    print("  Fwd P/E = Yahoo forward P/E.")
+    print("  * Analyst target = mean of Yahoo's analyst 12-month price targets (#Analysts analysts); a consensus "
+          "opinion, not a valuation or forecast.")
+    print("    Shown as the % difference from spot, with: (below target) = mean target >= 10% above spot, "
+          "(above target) = mean target below spot, (near target) = otherwise.")
+    print("Sorted by capital needed, lowest first; tickers without a contract count are listed last.")
+    return notes
+
+
 def run_scan(a, s, crumb, today_et, now_et):
     tickers = [t.upper() for t in (a.scan if a.scan else SCAN_DEFAULT_TICKERS)]
     seen = set()
@@ -1494,9 +1650,21 @@ def run_scan(a, s, crumb, today_et, now_et):
     rows = []
     for tk in tickers:
         try:
-            rows.append(scan_ticker(s, crumb, tk, a, today_et, now_et, exp_mon))
+            row = scan_ticker(s, crumb, tk, a, today_et, now_et, exp_mon)
         except Exception as e:  # keep scanning the other tickers
-            rows.append({'ticker': tk, 'status': 'error', 'notes': [f"{tk}: unexpected error {type(e).__name__}: {e}"]})
+            row = {'ticker': tk, 'status': 'error', 'notes': [f"{tk}: unexpected error {type(e).__name__}: {e}"]}
+        try:
+            row.update(fetch_consensus(s, tk, crumb))
+        except Exception as e:
+            row['consensus_error'] = f"{type(e).__name__}: {e}"
+        spot = row.get('spot')
+        if spot and row.get('target_mean'):
+            row['upside'] = (row['target_mean'] / spot - 1) * 100
+            row['target_pos'] = analyst_target_position(spot, row['target_mean'])
+        if row.get('status') == 'ok' and spot:
+            row['sizing'] = size_for_income(row.get('prem_ct_bid'), row.get('prem_ct_mid'), spot,
+                                            a.target_income[0], a.target_income[1])
+        rows.append(row)
 
     targets = [r['target'] for r in rows if r.get('target')]
     print()
@@ -1598,6 +1766,7 @@ def run_scan(a, s, crumb, today_et, now_et):
     print("  P(worthl) = risk-neutral probability S ≤ strike at expiry over the sell→expiry horizon, IV from the call's mid;")
     print("  Earnings: * = estimated date, ! = EARNINGS BEFORE EXPIRY; Liq: spread / OI / stale / term = failed check, ok = passes.")
     print("Sorted by weekly yield (mid), highest first; tickers without data are listed last.")
+    notes.extend(print_sizing_table(rows, a))
     if notes:
         print("\nNotes:")
         for n in notes:
@@ -1617,6 +1786,10 @@ def main():
         except YahooError as e:
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
+        lo, hi = a.target_income
+        if lo <= 0 or hi < lo:
+            print(f"ERROR: --target-income LOW HIGH needs 0 < LOW <= HIGH (got {lo:g} {hi:g}).", file=sys.stderr)
+            return 2
         return run_scan(a, s, crumb, today_et, now_et)
     try:
         crumb = get_crumb(s)

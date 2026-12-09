@@ -185,6 +185,90 @@ Notes:
   - AVGO: EARNINGS BEFORE EXPIRY — earnings Wed Dec 09, 2026, expiration Fri Dec 18
 ```
 
+### Sizing & consensus table (second table in scan mode)
+
+Scan mode prints a second table, **Sizing & consensus**, after the scan table. It is sorted by capital needed, lowest first; tickers without a contract count are listed last.
+
+**Target-income contract count** (`--target-income LOW HIGH`, default `2100 2350`):
+
+- **Contracts**: the smallest number of contracts whose premium **at bid** reaches LOW.
+- **Prem@bid** / **Prem@mid**: that count × the premium per contract, at bid and at mid.
+- **Fits**: `yes` if Prem@bid ≤ HIGH; `OVER` if it exceeds HIGH. OVER means no whole number of contracts lands inside the range (for example AMD at about $1,460 per contract: 1 = $1,460, 2 = $2,920). The notes list the nearest counts.
+- **Capital**: Contracts × 100 × spot. **Spot** is repeated in this table so it sits next to the sizing.
+
+**Analyst consensus** from Yahoo `quoteSummary` (`financialData`; forward P/E from `defaultKeyStatistics`, falling back to `summaryDetail`), using the same cookie and crumb:
+
+- **Rating** (`recommendationKey`: strong_buy / buy / hold / sell…), **Mean(1-5)** (`recommendationMean`, 1 = strong buy, 5 = sell), **#Analysts**.
+- **Target mean** and **Low-High** analyst price targets.
+- **Analyst target\***: the % difference between the mean target and spot, with **(below target)** when the mean target is ≥ 10% above spot, **(above target)** when it is below spot, and **(near target)** otherwise.
+- **Fwd P/E**.
+
+\* Analyst target = mean of Yahoo's analyst 12-month price targets (#Analysts analysts); a consensus opinion, not a valuation or forecast.
+
+If Yahoo has no consensus for a ticker, those cells show `-` and a note says why; the rest of the scan still runs.
+
+### Scan on Wed Dec 9, 2026, later run (default list, `--weeklyotm 1.05`, `--target-income 2100 2350`)
+
+```text
+=== Multi-ticker covered-call scan (12 tickers) ===
+Target expiration: Fri Dec 18, 2026; sell day Wed Dec 09, 2026; 9 days sell→expiry (run on Wednesday (Mon-Thu): target = Friday of the following week).
+Short-call strike target: spot × 1.05. Capital: $177,474 (cost of 500 TSLA shares at $354.95).
+Quote checks: bid & ask > 0; spread/mid <= 15% (or spread <= $0.10); last trade within 2 trading days; OI + volume >= 10; mid <= 1.5x lowest later-expiration mid at the same strike.
+
+Ticker             Spot  Wkly   ATM IV     RV20   Strike      Bid      Mid   Spr%      OI     Vol    QQ  Prem/ct mid  Prem/ct bid   Wk yld   Ann×52  100 sh cost  Afford  P(worthl)      Earnings  Liq
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+MSTR              70.44   yes   111.8%   106.4%       74     3.30     3.35    3.0    1053     686  pass          335          330    4.76%     247%        7,044      25      64.4%       Feb 04*  ok
+AMD              434.14   yes    88.5%   106.7%      455    14.60    14.88    3.7     427     240  pass        1,488        1,460    3.43%     178%       43,414       4      66.0%       Feb 02*  ok
+AVGO             313.15   yes    88.1%    75.4%      330    10.35    10.35    0.0    7833    3005  pass        1,035        1,035    3.31%     172%       31,315       5      67.3%      Dec 09 !  ok
+NVDA             132.14   yes    85.4%   125.8%      139     4.25     4.28    1.2    2299     358  pass          428          425    3.24%     168%       13,214      13      67.1%       Feb 24*  ok
+COIN             108.15   yes    85.0%    85.6%      114     3.25     3.40    8.8     213     638  pass          340          325    3.14%     163%       10,815      16      67.7%       Feb 11*  ok
+SPCX             136.88   yes    64.6%    57.3%      143     3.15     3.25    6.2    2174     302  pass          325          315    2.37%     123%       13,688      12      68.0%       Feb 09*  ok
+HOOD              72.89   yes    77.4%    74.3%       77     1.50     1.66   18.7    1007     179  FAIL          166          150    2.27%     118%        7,289      24      70.8%       Feb 10*  spread
+TSLA             354.95   yes    55.3%    72.1%    372.5     5.50     5.65    5.3     350     348  pass          565          550    1.59%      83%       35,495       5      72.5%       Jan 27*  ok
+PLTR             188.51   yes    56.5%    63.4%    197.5     2.86     2.91    3.1     294     145  pass          290          286    1.54%      80%       18,851       9      72.4%       Feb 01*  ok
+META             648.48   yes    47.5%    47.0%      680     7.60     7.67    2.0   11759     360  pass          768          760    1.18%      62%       64,848       2      75.1%       Jan 27*  ok
+GOOGL            281.59   yes    43.9%    46.1%      295     3.00     3.05    3.3    4465    3666  pass          305          300    1.08%      56%       28,159       6      75.7%       Feb 03*  ok
+AMZN             256.98   yes    41.0%    38.7%      270     2.08     2.17    7.9   22816     676  pass          216          208    0.84%      44%       25,698       6      78.7%       Feb 04*  ok
+
+Columns: Wkly = at least 2 upcoming Friday/Thursday expirations listed; ATM IV = target-expiration ATM call/put; RV20 = 20-day realized vol;
+  Spr% = (ask − bid) / mid; QQ = quote-quality checks for the nearest call; Prem/ct = premium per contract (×100); Wk yld = mid / spot;
+  Ann×52 = Wk yld × 52 (simple, not compounded); Afford = contracts coverable with the capital (100 shares each);
+  P(worthl) = risk-neutral probability S ≤ strike at expiry over the sell→expiry horizon, IV from the call's mid;
+  Earnings: * = estimated date, ! = EARNINGS BEFORE EXPIRY; Liq: spread / OI / stale / term = failed check, ok = passes.
+Sorted by weekly yield (mid), highest first; tickers without data are listed last.
+
+=== Sizing & consensus (target income $2,100-$2,350 per week at bid) ===
+Ticker             Spot  Contracts   Prem@bid   Prem@mid   Fits      Capital  Rating      Mean(1-5)  #Analysts  Target mean           Low-High  Analyst target*           Fwd P/E
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+MSTR              70.44          7      2,310      2,345    yes       49,308  strong_buy       1.25         15       233.27            165-435  +231.2% (below target)        4.1
+NVDA             132.14          5      2,125      2,138    yes       66,070  buy              1.67         58       236.59            130-369  +79.0% (below target)         8.0
+COIN             108.15          7      2,275      2,380    yes       75,705  buy              1.82         35       179.25             85-280  +65.7% (below target)        43.4
+AMD              434.14          2      2,920      2,975   OVER       86,827  strong_buy       1.35         49       646.82          500-1,250  +49.0% (below target)        24.7
+AVGO             313.15          3      3,105      3,105   OVER       93,945  strong_buy       1.28         47       516.62            398-660  +65.0% (below target)        16.2
+SPCX             136.88          7      2,205      2,275    yes       95,816  buy              1.68         39       253.03             70-800  +84.9% (below target)        41.1
+HOOD              72.89         14      2,100      2,317    yes      102,039  buy              1.61         31       121.00             59-170  +66.0% (below target)        21.3
+TSLA             354.95          4      2,200      2,260    yes      141,979  buy              2.31         42       409.74            128-600  +15.4% (below target)       163.9
+PLTR             188.51          8      2,288      2,324    yes      150,808  buy              1.72         31       223.06             80-274  +18.3% (below target)        73.5
+META             648.48          3      2,280      2,302    yes      194,544  strong_buy       1.40         59       842.92          685-1,050  +30.0% (below target)        18.2
+GOOGL            281.59          7      2,100      2,135    yes      197,115  strong_buy       1.42         55       392.67            300-500  +39.4% (below target)        18.3
+AMZN             256.98         11      2,288      2,382    yes      282,672  strong_buy       1.32         61       326.65            230-405  +27.1% (below target)        23.5
+
+Columns: Contracts = smallest number of contracts whose premium at bid reaches $2,100; Prem@bid / Prem@mid = that count x premium per contract;
+  Fits = yes if Prem@bid <= $2,350, OVER if not (then no count fits the range; see notes); Capital = Contracts x 100 x spot;
+  Rating / Mean(1-5) / #Analysts / Target mean / Low-High = Yahoo analyst consensus (financialData; 1 = strong buy, 5 = sell);
+  Fwd P/E = Yahoo forward P/E.
+  * Analyst target = mean of Yahoo's analyst 12-month price targets (#Analysts analysts); a consensus opinion, not a valuation or forecast.
+    Shown as the % difference from spot, with: (below target) = mean target >= 10% above spot, (above target) = mean target below spot, (near target) = otherwise.
+Sorted by capital needed, lowest first; tickers without a contract count are listed last.
+
+Notes:
+  - AVGO: EARNINGS BEFORE EXPIRY — earnings Wed Dec 09, 2026, expiration Fri Dec 18
+  - HOOD: nearest call $77 fails quote checks: wide spread 18.7%
+  - HOOD: main-mode replacement would be the $76 call (mid $1.98, weekly yield 2.72%)
+  - AMD: no contract count lands in $2,100-$2,350 at bid ($1,460/contract); nearest: 1 contract = $1,460 at bid (below $2,100), 2 contracts = $2,920 at bid (above $2,350)
+  - AVGO: no contract count lands in $2,100-$2,350 at bid ($1,035/contract); nearest: 2 contracts = $2,070 at bid (below $2,100), 3 contracts = $3,105 at bid (above $2,350)
+```
+
 ## Income this week
 
 The **Income this week** block shows the premium for the position at mid and at bid, and the return on the cost basis (share cost, or LEAP cost in `--leap` mode) **for the week**. A secondary line gives a simple annualized figure (×52, assuming the same premium every week, not compounded). The contracts count is printed in the header (default **5 contracts = 500 shares**).
