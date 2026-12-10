@@ -511,3 +511,7 @@ Replays the weekly covered-call rules on the cached Databento snapshots (`data/c
 ```
 .venv/bin/python backtest/strategy_backtest.py --data data/chains_databento --history history/trades_2026.tsv --out reports
 ```
+
+### Momentum filter study (`backtest/momentum_filter_study.py`)
+
+Diagnoses which weeks were sold or skipped (momentum signals at the Wednesday 10:30 sale point: 3/5/10-day return, price vs 10/20-day MA, RSI14, prior-week gain, realized vol; Yahoo daily closes cached in `reports/`), then re-runs the strategy with "uptrend -> sit out" filters (`run_strategy(..., skip=fn)`) on both the stop+roll and hold-only bases, with an H1/H2 fit-and-test. Long-call trades are excluded from all labels and P&L. Outputs `reports/momentum_*.csv|md|json` and `long_call_trades.csv` (git-ignored).

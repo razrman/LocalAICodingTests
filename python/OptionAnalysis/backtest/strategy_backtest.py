@@ -198,8 +198,9 @@ def actual_cycles(trades):
 
 
 # ---------------------------------------------------------------- strategy engine
-def run_strategy(ch, close, wd=2, fill="bid", stop="strike", roll=True, slip=0.05, qty_for_week=None, roll_below=ROLL_BELOW):
-    """wd: sale weekday (2=Wed, 3=Thu). fill: 'bid' or 'mid' (mid - slip). stop: 'strike' | 'breakeven' | None."""
+def run_strategy(ch, close, wd=2, fill="bid", stop="strike", roll=True, slip=0.05, qty_for_week=None, roll_below=ROLL_BELOW, skip=None):
+    """wd: sale weekday (2=Wed, 3=Thu). fill: 'bid' or 'mid' (mid - slip). stop: 'strike' | 'breakeven' | None.
+    skip: optional callable(sale_day) -> True to sit out that week's new sale (a cheap call is then held to expiry, not rolled)."""
     sale_day = {}
     for d in ch.days:
         mon = monday(d)
@@ -253,12 +254,15 @@ def run_strategy(ch, close, wd=2, fill="bid", stop="strike", roll=True, slip=0.0
         mon = monday(d)
         if sale_day.get(mon) == d:
             if open_t is None:
-                do_sell(d, "SELL")
+                if skip is not None and skip(d):
+                    weekrows[mon] = dict(action="SKIP (filter)")
+                else:
+                    do_sell(d, "SELL")
             elif monday(open_t["expiry"]) == mon:
                 q = ch.quote(d, "10:30", open_t["expiry"], open_t["strike"])
                 if q is None and open_t["strike"] >= 1.10 * ch.spot[(d, "10:30")]:
                     q = (0.0, 0.05)   # far-OTM strike no longer in the cached chain: worthless, buy back at the minimum tick
-                if roll and q and (q[0] + q[1]) / 2 < roll_below:
+                if roll and q and (q[0] + q[1]) / 2 < roll_below and not (skip is not None and skip(d)):
                     close_t(open_t, d, "roll", q[1])
                     do_sell(d, "ROLL")
                 else:
