@@ -536,3 +536,15 @@ John: "How about trying 104%". Plain 10:00 ET hold-to-expiry rule (5 contracts, 
 
 John: "possibly looking at the momentum and vary the OTM higher when fear greed is substantially above 50". `fg_indicator.py` rebuilds the 0-100 momentum / fear-&-greed score of `option_analysis.py` as of each Wednesday/Thursday 10:00 ET sale, using only data available then: Yahoo daily closes before the sale day (2-year free Yahoo chart history saved in `reports/fg/`) plus the 10:00 spot as the current price. The put/call volume and open-interest components (10% of the weight) are not in the cached data and are dropped, with the other weights renormalized; ATM IV is computed from the cached 10:00 cbbo quotes. A price-only score (no IV) is also stored.
 `fg_strike_rule.py`: base strike 104%; if F&G >= T use H, grid T in {60, 65, 70, 75}, H in {106, 107, 108, 110}; two-tier (>=60 -> 106%, >=75 -> 108%); optional variant also using 103% when F&G <= 40. Compared with fixed 103/104/105%, bid and mid, windows A (Jan 7-Oct 23), full year, H1 (to Jun 7) and H2 (from Jun 8). Outputs: `reports/fg/`.
+
+## High-fear: widen or sit out (Dec 2026)
+
+Question: were the big losing weeks sold in high-fear weeks (low fear/greed score), and does widening the strike or skipping the sale in those weeks help? Plain 10:00 ET hold-to-expiry rule, 5 contracts, 1,000 shares, base strike 104%, bid fills.
+
+- `backtest/fear_widen_skip.py` runs the grid (widen F&G <= L to H%, skip F&G <= L, 5-day-drop trigger widen/skip, combined with the high-greed idea) for Wednesday and Thursday over the 2026 option year, with H1/H2 splits at Jun 8 and an account vs buy-and-hold series (Monday-open rebuy).
+- `backtest/build_2025_cache.py` builds 10:00/09:45/10:30/15:55 ET quote caches for the prior year from the cached Databento cbbo-1m raw files (`collector/databento_probe.py --start 2024-12-10 --end 2025-12-09 --schema cbbo-1m --tickers TSLA --max-cost 10`; about $3.90 including definitions; the 2024-25 market holidays were added to the probe's HOLIDAYS list).
+- `backtest/fear_oos_2025.py` is the out-of-sample test: the same rules on Dec 10 2024 - Dec 9 2025, nothing re-tuned, merged with the 2026 cache so December 2025 sales settle on real quotes.
+- `backtest/fear_permutation_check.py` compares widening on low-fear weeks against widening the same number of randomly chosen weeks.
+- `backtest/fear_recovery_study.py` is the price-only "V recovery" check (return to the next Friday, share closing above 104/105%, max run-up) for 2022-2024, 2025 and 2026; `backtest/fear_prior_year_bs.py` is the earlier Black-Scholes approximation, superseded by the real 2025 data.
+
+Findings: strong in 2026 (42 of 42 grid rules on Wednesday and 38 of 42 on Thursday beat fixed 104%), mostly not in 2025 (8 of 42 and 12 of 42). The round rule F&G <= 40 -> 107% is noise out of sample; skipping after a -5% week loses money in 2025. F&G <= 45 widen/skip helps in both years but mainly in the second half of 2025, when every wider strike did better. Low fear shows a modest mean-reversion tendency in prices (2022-24 and 2026, not 2025). Treat any of these rules as overfit.
