@@ -489,3 +489,16 @@ launchctl bootout gui/$(id -u)/com.razrman.optionchains                         
 ```
 
 A LaunchAgent runs only while John is logged in. If the Mac is asleep at a scheduled time, launchd runs the missed job once on wake.
+
+## Historical options test with Databento (`collector/databento_probe.py`)
+
+E*TRADE and Yahoo have no historical option data (see `collector/etrade_history_probe.py`), so history has to be bought. This script tests Databento's OPRA.PILLAR dataset (consolidated NBBO from all US option exchanges).
+
+* **Key:** Keychain item `databento-api-key` (account `optionanalysis`), falling back to `DATABENTO_API_KEY`. Store with `databento_probe.py --store-key FILE`. The key is never printed.
+* **Which schema:** `cbbo-1m` (consolidated best bid/offer, one record per minute that had a quote or trade update, $2/GB) is the right one for hourly bid/ask: take the last record at or before each snapshot time (forward-filled). `ohlcv-1h` is trades only (no bid/ask, contracts with no trades in the hour have no bar) and costs $600/GB, so it is a poor fit; `cbbo-1s` is 60x the records for nothing we need; `cmbp-1` ($0.16/GB) is every quote update, far larger. `cbbo-1m` also carries the last trade price and its time. It has no volume, open interest or IV (those columns stay empty; open interest would come from the `statistics` schema).
+* **Cutting cost:** the request takes explicit raw OSI symbols (up to 2,000 per request), so only the chosen strikes/expirations are billed. The script gets each week's instrument definitions (parent symbol `TICKER.OPT`, one day per ticker per week, about 2 MB, a cent), picks calls and puts within +/-20% of the prior close and the next 2 weekly expirations per day, and requests only those symbols for the regular session.
+* **Always prices first:** `metadata.get_cost` (free) is called for every request and the run refuses to download above `--max-cost` (default $5). Raw files are cached in `data/databento/raw/`, so re-runs do not pay twice.
+* **Output:** `data/chains_databento/<date>/<TICKER>.csv` with the collector's columns (`source=databento`, `quote_time_utc` = the cbbo record time), one row per contract at 9:45, 10:30, 11:30, 12:30, 13:30, 14:30, 15:30, 15:55 ET. Spot is approximated from Yahoo 1-hour bars; `--schema ohlcv-1h|both` also writes trade bars to `data/chains_databento_ohlcv1h/`.
+* **Commands:** `--check` (key and dataset ranges, free), `--estimate-only` (prices the full year x 12 tickers x both schemas from sampled weeks), `--date 2026-12-04 --tickers TSLA --schema cbbo-1m` (test pull), `--selftest` (offline).
+
+* **Measured (2026-12-10):** one TSLA day (2026-12-04, 228 contracts, 2 expirations) = 82,477 cbbo-1m records (6.6 MB, $0.012) vs 9,718 ohlcv-1h bars ($0.30); instrument definitions about $0.006 per ticker-week. Full job (251 trading days x 12 tickers, SPCX from 2026-06-16), from 4 sampled weeks per ticker scaled up: cbbo-1m about 17 GB / **$32** + definitions $4 = about **$36**; ohlcv-1h about 1.1 GB but **$638** at $600/GB. The Standard plan ($199/month) includes the last 12 months of cbbo-1m and all L0 data (definitions, ohlcv), and get_cost reflects plan discounts, so the plan only pays off if both schemas are wanted or the pull is repeated.
