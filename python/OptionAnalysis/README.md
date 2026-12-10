@@ -531,3 +531,8 @@ On the Wednesday of expiry week, if TSLA spot >= strike + premium received, buy 
 ### Strike distance: 104% and sweep (`backtest/strike_distance_sweep.py`)
 
 John: "How about trying 104%". Plain 10:00 ET hold-to-expiry rule (5 contracts, 1,000 shares, no stops, no buybacks), strike = first listed strike at or above X% of spot passing the quote-quality check, Wednesday and Thursday sales, X in 103, 104, 105, 106, 107, 108, 110. Reuses `thursday_1000_hold.run` (by setting `th.OTM`) and `assignment_account` (account vs buy-and-hold, Monday-open rebuy). Cached data only. Outputs: `reports/strike_sweep_trades.csv`, `reports/strike_sweep_summary.json`.
+
+### Fear/greed-adjusted strike (`backtest/fg_indicator.py`, `backtest/fg_strike_rule.py`)
+
+John: "possibly looking at the momentum and vary the OTM higher when fear greed is substantially above 50". `fg_indicator.py` rebuilds the 0-100 momentum / fear-&-greed score of `option_analysis.py` as of each Wednesday/Thursday 10:00 ET sale, using only data available then: Yahoo daily closes before the sale day (2-year free Yahoo chart history saved in `reports/fg/`) plus the 10:00 spot as the current price. The put/call volume and open-interest components (10% of the weight) are not in the cached data and are dropped, with the other weights renormalized; ATM IV is computed from the cached 10:00 cbbo quotes. A price-only score (no IV) is also stored.
+`fg_strike_rule.py`: base strike 104%; if F&G >= T use H, grid T in {60, 65, 70, 75}, H in {106, 107, 108, 110}; two-tier (>=60 -> 106%, >=75 -> 108%); optional variant also using 103% when F&G <= 40. Compared with fixed 103/104/105%, bid and mid, windows A (Jan 7-Oct 23), full year, H1 (to Jun 7) and H2 (from Jun 8). Outputs: `reports/fg/`.
