@@ -170,6 +170,9 @@ class ETradeSource(ChainSource):
         self.env = env
         self.delay = delay
         self.sess = None
+        self.calls = 0
+        self.retries = 0
+        self.quote_info = {}     # ticker -> (quoteStatus, quote dateTimeUTC epoch, ahFlag)
 
     def start(self):
         try:
@@ -185,6 +188,7 @@ class ETradeSource(ChainSource):
         for attempt in range(4):
             time.sleep(self.delay + random.uniform(0, self.delay / 2))
             try:
+                self.calls += 1
                 return self.sess.api(path, query)
             except ec.NeedsAuthorization:
                 raise
@@ -192,6 +196,7 @@ class ETradeSource(ChainSource):
                 last = e
                 if 'HTTP 429' in str(e) or 'HTTP 5' in str(e) or 'network error' in str(e):
                     wait = 3 * (2 ** attempt) + random.uniform(0, 1)
+                    self.retries += 1
                     logging.warning("%s: E*TRADE rate limit/server error, retry in %.0fs (%s)", path,
                                     wait, str(e)[:120])
                     time.sleep(wait)
@@ -204,6 +209,7 @@ class ETradeSource(ChainSource):
         qd = ((q.get('QuoteResponse') or {}).get('QuoteData') or [{}])[0]
         allq = qd.get('All') or {}
         spot = allq.get('lastTrade')
+        self.quote_info[ticker] = (qd.get('quoteStatus'), qd.get('dateTimeUTC'), qd.get('ahFlag'))
         d = self._api("market/optionexpiredate", {'symbol': ticker, 'expiryType': 'ALL'})
         dates = (d.get('OptionExpireDateResponse') or {}).get('ExpirationDate') or []
         unix = []
@@ -401,7 +407,8 @@ def parse_args(argv=None):
     p.add_argument('--source', choices=sorted(SOURCES), default='yahoo', help="data source (default: yahoo)")
     p.add_argument('--env', choices=['sandbox', 'prod'], default='sandbox',
                    help="E*TRADE environment, used with --source etrade (default: sandbox; sandbox data is "
-                        "canned test data and goes to data/chains_sandbox unless --data-dir is given)")
+                        "canned test data and goes to data/chains_sandbox; prod goes to data/chains_etrade; "
+                        "unless --data-dir is given)")
     p.add_argument('--data-dir', default=None,
                    help="output folder (default: data/chains next to the project)")
     p.add_argument('--window', type=float, default=STRIKE_WINDOW,
@@ -469,8 +476,11 @@ def main(argv=None):
         argv = argv[1:]
     a = parse_args(argv)
     if a.data_dir is None:
-        a.data_dir = os.path.join(PROJECT, 'data', 'chains_sandbox') if (
-            a.source == 'etrade' and a.env == 'sandbox') else DATA_DIR
+        # Each source/env gets its own folder so E*TRADE data can never mix into the Yahoo files.
+        if a.source == 'etrade':
+            a.data_dir = os.path.join(PROJECT, 'data', 'chains_sandbox' if a.env == 'sandbox' else 'chains_etrade')
+        else:
+            a.data_dir = DATA_DIR
     setup_logging(a.data_dir)
     snap = dt.datetime.now(UTC).replace(microsecond=0)
     now_et = snap.astimezone(ET)
@@ -526,10 +536,22 @@ def main(argv=None):
         ok += 1
         total_rows += len(rows)
         total_bytes += added
-        logging.info("%s: spot %.2f, %d rows (%s), +%d bytes -> %s", tk, spot, len(rows),
+        qi = getattr(src, 'quote_info', {}).get(tk)
+        qtxt = ''
+        if qi:
+            qt = ''
+            if qi[1]:
+                try:
+                    qt = dt.datetime.fromtimestamp(int(qi[1]), UTC).strftime('%H:%M:%SZ')
+                except (TypeError, ValueError, OSError):
+                    qt = ''
+            qtxt = f", quote {qi[0]} @ {qt} ah={qi[2]}"
+        logging.info("%s: spot %.2f%s, %d rows (%s), +%d bytes -> %s", tk, spot, qtxt, len(rows),
                      '; '.join(notes), added, os.path.relpath(path, PROJECT))
     logging.info("Run done: %d ok, %d failed%s, %d rows, +%d bytes, %.1fs", ok, len(failed),
                  f" ({', '.join(failed)})" if failed else '', total_rows, total_bytes, time.time() - t0)
+    if hasattr(src, 'calls'):
+        logging.info("E*TRADE API calls: %d (%d retries after 429/5xx/network errors)", src.calls, src.retries)
     return 0 if not failed else 2
 
 
