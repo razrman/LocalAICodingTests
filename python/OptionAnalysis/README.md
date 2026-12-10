@@ -466,6 +466,8 @@ The OAuth token legs use `requests-oauthlib` (`OAuth1Session`, as in E*TRADE's o
 
 If the token is missing, expired or rejected, a collection run logs `needs a new authorization`, writes nothing and exits with code **3** (exit codes: 0 ok/skipped, 1 source unavailable, 2 some tickers failed, 3 E*TRADE needs authorization).
 
+**Sandbox is canned data.** `apisb.etrade.com` returns fixed sample data that ignores the requested symbol and expiration: a quote for GOOG from 2012 (spot 577.51), expirations from 2012–2015, and a single AAPL option pair expiring 2013-03-22. So in sandbox the collector uses the listed (past) weekly expirations, records the expiration the chain response actually returned (`SelectedED`, falling back to the OSI key), and logs a warning for each. Judge the sandbox output by shape, not values. A sandbox run is enough to prove the OAuth, endpoint and mapping plumbing, not the data.
+
 **Endpoint mapping.** Spot = `market/quote/{symbol}` `All.lastTrade`. Expirations = `market/optionexpiredate?expiryType=ALL`, then the same "next 2 weekly (Friday, or the actual holiday expiry)" rule as Yahoo. Chain = `market/optionchains` per expiration (`chainType=CALLPUT`, `priceType=ALL`, `includeWeekly=true`), filtered locally to ±20% of spot. IV = `OptionGreeks.iv`; contract symbol = `osiKey` without the padding dashes.
 
 ### Schedule (launchd LaunchAgent)

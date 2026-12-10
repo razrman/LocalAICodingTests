@@ -18,6 +18,7 @@ import datetime as dt
 import logging
 import logging.handlers
 import os
+import re
 import random
 import sys
 import time
@@ -226,7 +227,31 @@ class ETradeSource(ChainSource):
                 c = pr.get(side)
                 if c:
                     out.append(self._normalize(c))
-        return {'calls': calls, 'puts': puts}
+        resp = d.get('OptionChainResponse') or {}
+        returned = self._selected_expiry(resp.get('SelectedED')) or self._osi_expiry(calls + puts)
+        return {'calls': calls, 'puts': puts, 'expiry': returned}
+
+    @staticmethod
+    def _selected_expiry(sel):
+        if not isinstance(sel, dict):
+            return None
+        try:
+            return dt.date(int(sel['year']), int(sel['month']), int(sel['day']))
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _osi_expiry(contracts):
+        """Expiry encoded in an OSI key like 'AAPL--130322C00485000' (YYMMDD)."""
+        for c in contracts:
+            k = (c.get('contractSymbol') or '').replace('-', '')
+            m = re.search(r'(\d{6})[CP]\d{8}$', k)
+            if m:
+                try:
+                    return dt.datetime.strptime(m.group(1), '%y%m%d').date()
+                except ValueError:
+                    pass
+        return None
 
     @staticmethod
     def _normalize(c):
@@ -323,17 +348,32 @@ def collect_ticker(src, ticker, snap, window, n_exp):
         raise SourceError("no spot price or no expirations")
     today_et = snap.astimezone(ET).date()
     weekly = next_weekly_expirations(exp_unix, today_et, n_exp)
+    if not weekly and getattr(src, 'env', None) == 'sandbox':
+        # Sandbox returns canned data with old expiration dates (e.g. 2012/2013): use the listed
+        # weekly expirations anyway so the mapping can be exercised.
+        weekly = oa.weekly_expirations(exp_unix)[:n_exp]
+        if weekly:
+            logging.warning("%s: sandbox: no upcoming weekly expiration; using canned past expiration(s) %s",
+                            ticker, ', '.join(f"{w['date']:%Y-%m-%d}" for w in weekly))
     if not weekly:
         raise SourceError("no upcoming weekly expiration")
     rows = []
     notes = []
     for w in weekly:
         ch = src.chain(ticker, w['unix'])
-        c_rows = contract_rows(ch['calls'], 'C', ticker, spot, w['date'], snap, window, src.name)
-        p_rows = contract_rows(ch['puts'], 'P', ticker, spot, w['date'], snap, window, src.name)
+        expiry = w['date']
+        if ch.get('expiry') and ch['expiry'] != expiry:
+            msg = f"{ticker}: requested expiration {expiry:%Y-%m-%d} but the source returned {ch['expiry']:%Y-%m-%d}"
+            if getattr(src, 'env', None) == 'sandbox':
+                logging.warning("%s (sandbox canned data; recording the returned expiration)", msg)
+            else:
+                logging.warning(msg)
+            expiry = ch['expiry']
+        c_rows = contract_rows(ch['calls'], 'C', ticker, spot, expiry, snap, window, src.name)
+        p_rows = contract_rows(ch['puts'], 'P', ticker, spot, expiry, snap, window, src.name)
         rows.extend(c_rows)
         rows.extend(p_rows)
-        notes.append(f"{w['date']:%Y-%m-%d}{'(Thu)' if w.get('holiday_thu') else ''}: "
+        notes.append(f"{expiry:%Y-%m-%d}{'(Thu)' if w.get('holiday_thu') else ''}: "
                      f"{len(c_rows)}C/{len(p_rows)}P")
     return spot, rows, notes
 
