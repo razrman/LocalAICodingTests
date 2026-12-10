@@ -6,8 +6,9 @@ actual expiry when Friday is a holiday), and all calls AND puts with strikes
 within +/-20% of spot. Appends rows to data/chains/<YYYY-MM-DD>/<TICKER>.csv
 (date = snapshot date in ET) and writes data/chains/collector.log.
 
-Data source is pluggable (--source yahoo | etrade). Yahoo reuses the
-cookie/crumb code from option_analysis.py. E*TRADE is a stub.
+Data source is pluggable (--source yahoo | etrade [--env sandbox|prod]). Yahoo reuses the
+cookie/crumb code from option_analysis.py. E*TRADE uses OAuth 1.0a (etrade_client.py);
+subcommands: `authorize` (daily login) and `status`.
 
 Runs on Python 3.9+ (uses the stdlib zoneinfo, or backports.zoneinfo on 3.8).
 """
@@ -30,6 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
 sys.path.insert(0, PROJECT)
 import option_analysis as oa  # noqa: E402  (reuses cookie/crumb/options access)
+sys.path.insert(0, HERE)
+import etrade_client as ec  # noqa: E402
 
 UTC = dt.timezone.utc
 ET = ZoneInfo('America/New_York')
@@ -43,6 +46,7 @@ CSV_FIELDS = [
     'snapshot_utc', 'snapshot_et', 'ticker', 'spot', 'expiry', 'right', 'strike',
     'contract_symbol', 'bid', 'ask', 'mid', 'last', 'last_trade_utc', 'last_trade_et',
     'volume', 'open_interest', 'iv',
+    'source', 'quote_time_utc',  # added for multi-source data; quote_time_utc is set by E*TRADE only
 ]
 
 # NYSE full-day closures (weekdays). Early closes (1:00 PM ET) are listed separately.
@@ -156,32 +160,88 @@ class YahooSource(ChainSource):
 
 
 class ETradeSource(ChainSource):
-    """Stub for the E*TRADE API. Credentials come only from environment variables
-    (to be filled from Grok Bot's vault at runtime); nothing is stored in files."""
+    """E*TRADE market data (OAuth 1.0a). Credentials and tokens come from the macOS Keychain
+    (consumer key/secret fall back to environment variables); see etrade_client.py.
+    --env sandbox uses apisb.etrade.com (canned test data); --env prod uses api.etrade.com."""
     name = 'etrade'
 
-    def __init__(self):
-        self.consumer_key = os.environ.get('ETRADE_CONSUMER_KEY')
-        self.consumer_secret = os.environ.get('ETRADE_CONSUMER_SECRET')
+    def __init__(self, env='sandbox', delay=0.35):
+        self.env = env
+        self.delay = delay
+        self.sess = None
 
     def start(self):
-        if not self.consumer_key or not self.consumer_secret:
-            raise SourceError("E*TRADE source: set ETRADE_CONSUMER_KEY and ETRADE_CONSUMER_SECRET "
-                              "in the environment (not in files).")
-        # TODO: OAuth 1.0a. Get a request token (https://api.etrade.com/oauth/request_token),
-        # send the user to https://us.etrade.com/e/t/etws/authorize?key=...&token=..., exchange the
-        # verifier for an access token (https://api.etrade.com/oauth/access_token), renew with
-        # /oauth/renew_access_token (tokens expire at midnight ET), and sign every request.
-        raise SourceError("E*TRADE source is not implemented yet (TODO: OAuth 1.0a).")
+        try:
+            self.sess = ec.OAuthSession(self.env)
+            self.sess.renew_and_touch()   # reactivates a token idle > 2 h; raises NeedsAuthorization if expired
+        except ec.NeedsAuthorization:
+            raise
+        except ec.ETradeError as e:
+            raise SourceError(str(e))
+
+    def _api(self, path, query=None):
+        last = None
+        for attempt in range(4):
+            time.sleep(self.delay + random.uniform(0, self.delay / 2))
+            try:
+                return self.sess.api(path, query)
+            except ec.NeedsAuthorization:
+                raise
+            except ec.ETradeError as e:
+                last = e
+                if 'HTTP 429' in str(e) or 'HTTP 5' in str(e) or 'network error' in str(e):
+                    wait = 3 * (2 ** attempt) + random.uniform(0, 1)
+                    logging.warning("%s: E*TRADE rate limit/server error, retry in %.0fs (%s)", path,
+                                    wait, str(e)[:120])
+                    time.sleep(wait)
+                    continue
+                raise SourceError(str(e))
+        raise SourceError(str(last))
 
     def expirations(self, ticker):
-        # TODO: GET /v1/market/optionexpiredate?symbol=TICKER and GET /v1/market/quote/TICKER for spot.
-        raise NotImplementedError
+        q = self._api(f"market/quote/{ticker}", {'detailFlag': 'ALL'})
+        qd = ((q.get('QuoteResponse') or {}).get('QuoteData') or [{}])[0]
+        allq = qd.get('All') or {}
+        spot = allq.get('lastTrade')
+        d = self._api("market/optionexpiredate", {'symbol': ticker, 'expiryType': 'ALL'})
+        dates = (d.get('OptionExpireDateResponse') or {}).get('ExpirationDate') or []
+        unix = []
+        for e in dates:
+            try:
+                day = dt.date(int(e['year']), int(e['month']), int(e['day']))
+            except (KeyError, ValueError, TypeError):
+                continue
+            unix.append(int(dt.datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp()))
+        return spot, sorted(set(unix))
 
     def chain(self, ticker, unix):
-        # TODO: GET /v1/market/optionchains?symbol=TICKER&expiryYear=..&expiryMonth=..&expiryDay=..
-        # &chainType=CALLPUT and map E*TRADE fields to the CSV columns.
-        raise NotImplementedError
+        day = dt.datetime.fromtimestamp(unix, UTC).date()
+        d = self._api("market/optionchains", {
+            'symbol': ticker, 'expiryYear': day.year, 'expiryMonth': day.month, 'expiryDay': day.day,
+            'includeWeekly': 'true', 'chainType': 'CALLPUT', 'priceType': 'ALL', 'skipAdjusted': 'true'})
+        pairs = (d.get('OptionChainResponse') or {}).get('OptionPair') or []
+        calls, puts = [], []
+        for pr in pairs:
+            for side, out in (('Call', calls), ('Put', puts)):
+                c = pr.get(side)
+                if c:
+                    out.append(self._normalize(c))
+        return {'calls': calls, 'puts': puts}
+
+    @staticmethod
+    def _normalize(c):
+        """Map an E*TRADE option dict to the Yahoo-style keys the CSV writer uses."""
+        greeks = c.get('OptionGreeks') or c.get('optionGreek') or {}
+        ts = c.get('timeStamp')
+        return {
+            'strike': c.get('strikePrice'),
+            'contractSymbol': (c.get('osiKey') or '').replace('-', '') or None,
+            'bid': c.get('bid'), 'ask': c.get('ask'), 'lastPrice': c.get('lastPrice'),
+            'lastTradeDate': None,            # E*TRADE does not return a last-trade time
+            'quoteTime': ts,                  # option quote timestamp (epoch seconds)
+            'volume': c.get('volume'), 'openInterest': c.get('openInterest'),
+            'impliedVolatility': greeks.get('iv'),
+        }
 
 
 SOURCES = {'yahoo': YahooSource, 'etrade': ETradeSource}
@@ -196,14 +256,16 @@ def next_weekly_expirations(exp_unix, today_et, n=N_EXPIRATIONS):
     return weekly[:n]
 
 
-def contract_rows(contracts, right, ticker, spot, expiry, snap, window):
+def contract_rows(contracts, right, ticker, spot, expiry, snap, window, source='yahoo'):
     rows = []
     lo, hi = spot * (1 - window), spot * (1 + window)
     for c in contracts:
         k = c.get('strike')
+        k = float(k) if k is not None else None
         if k is None or k < lo or k > hi:
             continue
         bid, ask = oa.bid_ask(c)
+        bid, ask = float(bid), float(ask)
         mid = (bid + ask) / 2 if bid > 0 and ask > 0 else None
         lt = c.get('lastTradeDate')
         lt_dt = dt.datetime.fromtimestamp(lt, UTC) if lt else None
@@ -225,6 +287,8 @@ def contract_rows(contracts, right, ticker, spot, expiry, snap, window):
             'volume': c.get('volume'),
             'open_interest': c.get('openInterest'),
             'iv': round(c['impliedVolatility'], 6) if c.get('impliedVolatility') is not None else None,
+            'source': source,
+            'quote_time_utc': fmt_utc(dt.datetime.fromtimestamp(c['quoteTime'], UTC)) if c.get('quoteTime') else None,
         })
     return rows
 
@@ -232,6 +296,18 @@ def contract_rows(contracts, right, ticker, spot, expiry, snap, window):
 def append_csv(path, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     new = not os.path.exists(path) or os.path.getsize(path) == 0
+    if not new:
+        with open(path, newline='') as f:
+            header = next(csv.reader(f), None)
+        if header != CSV_FIELDS:   # older file with fewer columns: rewrite once with the current header
+            with open(path, newline='') as f:
+                old_rows = list(csv.DictReader(f))
+            with open(path, 'w', newline='') as f:
+                w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+                w.writeheader()
+                for r in old_rows:
+                    r.setdefault('source', 'yahoo')
+                    w.writerow({k: r.get(k, '') for k in CSV_FIELDS})
     with open(path, 'a', newline='') as f:
         w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
         if new:
@@ -242,6 +318,7 @@ def append_csv(path, rows):
 
 def collect_ticker(src, ticker, snap, window, n_exp):
     spot, exp_unix = src.expirations(ticker)
+    spot = float(spot) if spot else spot
     if not spot or not exp_unix:
         raise SourceError("no spot price or no expirations")
     today_et = snap.astimezone(ET).date()
@@ -252,8 +329,8 @@ def collect_ticker(src, ticker, snap, window, n_exp):
     notes = []
     for w in weekly:
         ch = src.chain(ticker, w['unix'])
-        c_rows = contract_rows(ch['calls'], 'C', ticker, spot, w['date'], snap, window)
-        p_rows = contract_rows(ch['puts'], 'P', ticker, spot, w['date'], snap, window)
+        c_rows = contract_rows(ch['calls'], 'C', ticker, spot, w['date'], snap, window, src.name)
+        p_rows = contract_rows(ch['puts'], 'P', ticker, spot, w['date'], snap, window, src.name)
         rows.extend(c_rows)
         rows.extend(p_rows)
         notes.append(f"{w['date']:%Y-%m-%d}{'(Thu)' if w.get('holiday_thu') else ''}: "
@@ -282,12 +359,17 @@ def parse_args(argv=None):
     p.add_argument('--tickers', nargs='+', metavar='TICKER', default=None,
                    help="tickers to collect (default: " + ' '.join(DEFAULT_TICKERS) + ")")
     p.add_argument('--source', choices=sorted(SOURCES), default='yahoo', help="data source (default: yahoo)")
-    p.add_argument('--data-dir', default=DATA_DIR, help="output folder (default: data/chains next to the project)")
+    p.add_argument('--env', choices=['sandbox', 'prod'], default='sandbox',
+                   help="E*TRADE environment, used with --source etrade (default: sandbox; sandbox data is "
+                        "canned test data and goes to data/chains_sandbox unless --data-dir is given)")
+    p.add_argument('--data-dir', default=None,
+                   help="output folder (default: data/chains next to the project)")
     p.add_argument('--window', type=float, default=STRIKE_WINDOW,
                    help="strike window as a fraction of spot (default: 0.20)")
     p.add_argument('--expirations', type=int, default=N_EXPIRATIONS,
                    help="number of upcoming weekly expirations (default: 2)")
-    p.add_argument('--delay', type=float, default=0.6, help="base delay between Yahoo requests, seconds (default: 0.6)")
+    p.add_argument('--delay', type=float, default=None,
+                   help="base delay between API requests, seconds (default: 0.6 Yahoo, 0.35 E*TRADE)")
     p.add_argument('--force', action='store_true',
                    help="collect even on weekends/market holidays (for tests)")
     p.add_argument('--scheduled', action='store_true',
@@ -295,8 +377,55 @@ def parse_args(argv=None):
     return p.parse_args(argv)
 
 
+def authorize_main(argv):
+    p = argparse.ArgumentParser(
+        prog='chain_collector.py authorize',
+        description="E*TRADE OAuth 1.0a authorization. Step 1 (no --verifier): get a request token, store it in "
+                    "the Keychain and print the authorize URL. Open the URL, sign in, accept, and copy the "
+                    "verifier code. Step 2: run again with --verifier CODE (or answer the prompt) to store "
+                    "today's access token. Access tokens expire at midnight US Eastern.")
+    p.add_argument('--env', choices=['sandbox', 'prod'], default='sandbox')
+    p.add_argument('--verifier', default=None, help="verifier code shown by E*TRADE after you accept")
+    a = p.parse_args(argv)
+    try:
+        if a.verifier is None and sys.stdin.isatty():
+            url = ec.begin_authorization(a.env)
+            print(f"Open this URL, sign in to E*TRADE and accept:\n{url}")
+            a.verifier = input("Verifier code: ").strip()
+        elif a.verifier is None:
+            url = ec.begin_authorization(a.env)
+            print(f"E*TRADE {a.env} authorize URL (open it, sign in, accept, copy the verifier code):\n{url}")
+            print(f"Then run: chain_collector.py authorize --env {a.env} --verifier CODE")
+            return 0
+        ec.complete_authorization(a.env, a.verifier)
+        print(f"E*TRADE {a.env} access token stored in the Keychain (valid until midnight ET).")
+        return 0
+    except ec.ETradeError as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+
+
+def status_main(argv):
+    p = argparse.ArgumentParser(prog='chain_collector.py status', description="Show E*TRADE credential/token status (no secrets).")
+    p.add_argument('--env', choices=['sandbox', 'prod'], default='sandbox')
+    a = p.parse_args(argv)
+    for k, v in ec.auth_status(a.env).items():
+        print(f"{k}: {v}")
+    return 0
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == 'authorize':
+        return authorize_main(argv[1:])
+    if argv and argv[0] == 'status':
+        return status_main(argv[1:])
+    if argv and argv[0] == 'collect':
+        argv = argv[1:]
     a = parse_args(argv)
+    if a.data_dir is None:
+        a.data_dir = os.path.join(PROJECT, 'data', 'chains_sandbox') if (
+            a.source == 'etrade' and a.env == 'sandbox') else DATA_DIR
     setup_logging(a.data_dir)
     snap = dt.datetime.now(UTC).replace(microsecond=0)
     now_et = snap.astimezone(ET)
@@ -314,21 +443,33 @@ def main(argv=None):
                 return 0
 
     tickers = [t.upper() for t in (a.tickers or DEFAULT_TICKERS)]
-    src = SOURCES[a.source](delay=a.delay) if a.source == 'yahoo' else SOURCES[a.source]()
+    if a.source == 'yahoo':
+        src = YahooSource(delay=a.delay if a.delay is not None else 0.6)
+    else:
+        src = ETradeSource(env=a.env, delay=a.delay if a.delay is not None else 0.35)
+    label = a.source + (f"/{a.env}" if a.source == 'etrade' else '')
     try:
         src.start()
+    except ec.NeedsAuthorization as e:
+        logging.error("E*TRADE %s needs a new authorization: %s. Run: chain_collector.py authorize --env %s",
+                      a.env, str(e)[:200], a.env)
+        return 3
     except Exception as e:
-        logging.error("Source %s unavailable: %s", a.source, e)
+        logging.error("Source %s unavailable: %s", label, str(e)[:300])
         return 1
 
     day_dir = os.path.join(a.data_dir, today_et.isoformat())
     logging.info("Run start: snapshot %s (%s), source=%s, %d tickers", fmt_utc(snap), fmt_et(snap),
-                 a.source, len(tickers))
+                 label, len(tickers))
     t0 = time.time()
     ok, failed, total_rows, total_bytes = 0, [], 0, 0
     for tk in tickers:
         try:
             spot, rows, notes = collect_ticker(src, tk, snap, a.window, a.expirations)
+        except ec.NeedsAuthorization as e:
+            logging.error("E*TRADE %s token rejected mid-run (%s). Run: chain_collector.py authorize --env %s",
+                          a.env, str(e)[:160], a.env)
+            return 3
         except Exception as e:
             failed.append(tk)
             logging.error("%s: failed: %s: %s", tk, type(e).__name__, str(e)[:300])

@@ -446,7 +446,25 @@ Snapshots option chains during US regular hours so later analysis can use intrad
 | Source | Status |
 | --- | --- |
 | `yahoo` (default) | Implemented. Reuses the cookie/crumb and v7 options code in `option_analysis.py`. |
-| `etrade` | Stub. Reads `ETRADE_CONSUMER_KEY` and `ETRADE_CONSUMER_SECRET` from environment variables only (never from files). TODO: OAuth 1.0a (request token → user authorization → access token → renew; tokens expire at midnight ET), then `/v1/market/optionexpiredate`, `/v1/market/quote`, `/v1/market/optionchains` mapped to the CSV columns. |
+| `etrade` | Implemented in `collector/etrade_client.py` (OAuth 1.0a, HMAC-SHA1). `--env sandbox` (default; canned test data from `apisb.etrade.com`, written to `data/chains_sandbox/`) or `--env prod` (`api.etrade.com`, written to `data/chains/`). Not used by the launchd schedule yet. |
+
+CSV columns added for multi-source data: `source` (`yahoo` / `etrade`) and `quote_time_utc` (E*TRADE's per-option quote timestamp; empty for Yahoo). An existing file with the older 17-column header is rewritten once with the new header the next time it is appended to. E*TRADE does not return a last-trade time, so `last_trade_utc` / `last_trade_et` are empty for E*TRADE rows.
+
+**E*TRADE credentials (never in files, never printed or committed).** The consumer key/secret live in the macOS login Keychain (generic passwords, account `optionanalysis`): `etrade-consumer-key`, `etrade-consumer-secret`, `etrade-sandbox-consumer-key`, `etrade-sandbox-consumer-secret`; the environment variables `ETRADE_CONSUMER_KEY` / `ETRADE_CONSUMER_SECRET` (prod) and `ETRADE_SANDBOX_CONSUMER_KEY` / `ETRADE_SANDBOX_CONSUMER_SECRET` are the fallback. OAuth tokens are stored in Keychain items `etrade-<env>-request` and `etrade-<env>-access`. Keychain writes go through `security -i` with hex-encoded values, so secrets never appear in a process argument list.
+
+**Daily authorization.** E*TRADE access tokens expire at midnight US Eastern and go inactive after 2 hours without a request. Each run calls `renew_access_token` first (this reactivates an idle token). After midnight ET a new browser sign-in is required:
+
+```zsh
+.venv/bin/python collector/chain_collector.py authorize --env prod      # prints the authorize URL (request token is valid 5 minutes)
+# open the URL, sign in to E*TRADE, accept, copy the verification code, then:
+.venv/bin/python collector/chain_collector.py authorize --env prod --verifier CODE
+.venv/bin/python collector/chain_collector.py status --env prod         # credential/token status, no secrets
+.venv/bin/python collector/chain_collector.py --source etrade --env sandbox --force --tickers TSLA
+```
+
+If the token is missing, expired or rejected, a collection run logs `needs a new authorization`, writes nothing and exits with code **3** (exit codes: 0 ok/skipped, 1 source unavailable, 2 some tickers failed, 3 E*TRADE needs authorization).
+
+**Endpoint mapping.** Spot = `market/quote/{symbol}` `All.lastTrade`. Expirations = `market/optionexpiredate?expiryType=ALL`, then the same "next 2 weekly (Friday, or the actual holiday expiry)" rule as Yahoo. Chain = `market/optionchains` per expiration (`chainType=CALLPUT`, `priceType=ALL`, `includeWeekly=true`), filtered locally to ±20% of spot. IV = `OptionGreeks.iv`; contract symbol = `osiKey` without the padding dashes.
 
 ### Schedule (launchd LaunchAgent)
 
