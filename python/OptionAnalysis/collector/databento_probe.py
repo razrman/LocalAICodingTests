@@ -75,7 +75,11 @@ OSI_RE = re.compile(r'^(\S+)\s*(\d{6})([CP])(\d{8})$')
 LIST_PRICE_PER_GB = {'cbbo-1m': 2.0, 'ohlcv-1h': 600.0, 'definition': 5.0}
 
 # NYSE closures for the 2025-12..2026-12 test year on top of chain_collector's 2026+ table
-HOLIDAYS = set(cc.MARKET_HOLIDAYS) | {dt.date(2025, 12, 25)}
+HOLIDAYS = set(cc.MARKET_HOLIDAYS) | {dt.date(2025, 12, 25)} | {
+    # 2024-2025 NYSE holidays (the collector list starts in 2026)
+    dt.date(2024, 12, 25), dt.date(2025, 1, 1), dt.date(2025, 1, 9), dt.date(2025, 1, 20), dt.date(2025, 2, 17),
+    dt.date(2025, 4, 18), dt.date(2025, 5, 26), dt.date(2025, 6, 19), dt.date(2025, 7, 4), dt.date(2025, 9, 1),
+    dt.date(2025, 11, 27)}
 EARLY_CLOSE = set(cc.EARLY_CLOSE_DAYS) | {dt.date(2025, 12, 24)}
 
 
