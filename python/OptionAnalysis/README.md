@@ -523,3 +523,7 @@ Sells 5 contracts at the first strike >= 1.05 x spot at 10:00 ET every Thursday 
 ### Assignment account (`backtest/assignment_account.py`)
 
 Assignment version of the Thursday / Wednesday 10:00 ET hold-to-expiry runs: an ITM call means the 500 covered shares are called away at the strike and bought back at the next session's open (Yahoo open) or at the expiry close. Starts with 1,000 shares and $0 cash and tracks share value, cash and total account value weekly against buy-and-hold (`reports/assignment_weekly_accounts.csv`, `reports/assignment_summary.json`, git-ignored). Daily Yahoo open/close cached in `reports/tsla_daily_ohlc.csv`.
+
+### Wednesday breakeven buyback (`backtest/wednesday_breakeven_buyback.py`)
+
+On the Wednesday of expiry week, if TSLA spot >= strike + premium received, buy the expiring call back at the ask (10:00 ET; sensitivity 15:55). Spot is put-call parity from the cached option quotes at that minute. Outputs `reports/wed_breakeven_*` (git-ignored).

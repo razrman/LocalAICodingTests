@@ -41,7 +41,9 @@ def simulate(trades, Q, opens, closes, mode):
     n_assigned = 0
     for t in trades:
         events.append((t["sale_day"], "premium", t["premium"], 0))
-        if t["status"] == "ITM":
+        if t.get("bb"):
+            events.append((t["bb_day"], "buyback", -t["cost"], 0))
+        elif t["status"] == "ITM":
             e = t["expiry"]
             n_assigned += 1
             events.append((e, "assigned", t["strike"] * COVERED, -COVERED))
@@ -69,7 +71,8 @@ def account_series(trades, Q, opens, closes, mode, start_day):
             shares += ds
         liab = 0.0
         for t in trades:
-            if t["sale_day"] <= d < t["expiry"]:
+            end = t["bb_day"] if t.get("bb") else t["expiry"]
+            if t["sale_day"] <= d < end:
                 q = Q.get(d, "15:55", t["expiry"], t["strike"])
                 liab += (q[1] if q and q[1] > 0 else 0.0) * COVERED
         px = closes[d]
