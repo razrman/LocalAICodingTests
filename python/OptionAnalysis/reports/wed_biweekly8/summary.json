@@ -1,0 +1,1930 @@
+{
+ "phaseA_bid": {
+  "2024_stub": {
+   "cycles": 2,
+   "net": 14789,
+   "won": 2,
+   "lost": 0,
+   "win_rate": 1.0,
+   "avg_win": 7395,
+   "avg_loss": 0,
+   "avg_net_premium_per_cycle": 7395,
+   "avg_buyback_cost_per_cycle": 0,
+   "itm": 0,
+   "open": 0,
+   "worst5": [
+    {
+     "sale_day": "2024-12-11",
+     "expiry": "2024-12-20",
+     "strike": 430.0,
+     "net": 6115,
+     "status": "expired"
+    },
+    {
+     "sale_day": "2024-12-26",
+     "expiry": "2025-01-03",
+     "strike": 482.5,
+     "net": 8674,
+     "status": "expired"
+    }
+   ],
+   "max_drawdown": 0,
+   "max_dd_at": "start",
+   "max_dd_peak_at": "start",
+   "longest_losing_streak": 0
+  },
+  "2025": {
+   "cycles": 26,
+   "net": 6453,
+   "won": 18,
+   "lost": 8,
+   "win_rate": 0.692,
+   "avg_win": 6056,
+   "avg_loss": -12820,
+   "avg_net_premium_per_cycle": 6116,
+   "avg_buyback_cost_per_cycle": 5868,
+   "itm": 10,
+   "open": 0,
+   "worst5": [
+    {
+     "sale_day": "2025-09-03",
+     "expiry": "2025-09-12",
+     "strike": 350.0,
+     "net": -34923,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-16",
+     "expiry": "2025-04-25",
+     "strike": 260.0,
+     "net": -14011,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-03-19",
+     "expiry": "2025-03-28",
+     "strike": 242.5,
+     "net": -13651,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-07-09",
+     "expiry": "2025-07-18",
+     "strike": 310.0,
+     "net": -11691,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-12-10",
+     "expiry": "2025-12-19",
+     "strike": 465.0,
+     "net": -9771,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 35715,
+   "max_dd_at": "2025-09-12",
+   "max_dd_peak_at": "2025-07-03",
+   "longest_losing_streak": 2
+  },
+  "2026": {
+   "cycles": 25,
+   "net": 24710,
+   "won": 22,
+   "lost": 3,
+   "win_rate": 0.88,
+   "avg_win": 3649,
+   "avg_loss": -18523,
+   "avg_net_premium_per_cycle": 3981,
+   "avg_buyback_cost_per_cycle": 2993,
+   "itm": 4,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2026-04-29",
+     "expiry": "2026-05-08",
+     "strike": 390.0,
+     "net": -25451,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-11-25",
+     "expiry": "2026-12-04",
+     "strike": 380.0,
+     "net": -18691,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-09-30",
+     "expiry": "2026-10-09",
+     "strike": 367.5,
+     "net": -11427,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-08-05",
+     "expiry": "2026-08-14",
+     "strike": 337.5,
+     "net": 69,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-12-09",
+     "expiry": "2026-12-18",
+     "strike": 375.0,
+     "net": 1349,
+     "status": "open-mtm"
+    }
+   ],
+   "max_drawdown": 25451,
+   "max_dd_at": "2026-05-08",
+   "max_dd_peak_at": "2026-04-24",
+   "longest_losing_streak": 1
+  },
+  "2025_2026": {
+   "cycles": 51,
+   "net": 31163,
+   "won": 40,
+   "lost": 11,
+   "win_rate": 0.784,
+   "avg_win": 4732,
+   "avg_loss": -14375,
+   "avg_net_premium_per_cycle": 5070,
+   "avg_buyback_cost_per_cycle": 4459,
+   "itm": 14,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2025-09-03",
+     "expiry": "2025-09-12",
+     "strike": 350.0,
+     "net": -34923,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-29",
+     "expiry": "2026-05-08",
+     "strike": 390.0,
+     "net": -25451,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-11-25",
+     "expiry": "2026-12-04",
+     "strike": 380.0,
+     "net": -18691,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-16",
+     "expiry": "2025-04-25",
+     "strike": 260.0,
+     "net": -14011,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-03-19",
+     "expiry": "2025-03-28",
+     "strike": 242.5,
+     "net": -13651,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 35715,
+   "max_dd_at": "2025-09-12",
+   "max_dd_peak_at": "2025-07-03",
+   "longest_losing_streak": 2
+  },
+  "all": {
+   "cycles": 53,
+   "net": 45952,
+   "won": 42,
+   "lost": 11,
+   "win_rate": 0.792,
+   "avg_win": 4859,
+   "avg_loss": -14375,
+   "avg_net_premium_per_cycle": 5158,
+   "avg_buyback_cost_per_cycle": 4291,
+   "itm": 14,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2025-09-03",
+     "expiry": "2025-09-12",
+     "strike": 350.0,
+     "net": -34923,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-29",
+     "expiry": "2026-05-08",
+     "strike": 390.0,
+     "net": -25451,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-11-25",
+     "expiry": "2026-12-04",
+     "strike": 380.0,
+     "net": -18691,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-16",
+     "expiry": "2025-04-25",
+     "strike": 260.0,
+     "net": -14011,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-03-19",
+     "expiry": "2025-03-28",
+     "strike": 242.5,
+     "net": -13651,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 35715,
+   "max_dd_at": "2025-09-12",
+   "max_dd_peak_at": "2025-07-03",
+   "longest_losing_streak": 2
+  },
+  "notes": [
+   [
+    "2024-12-25",
+    "holiday -> sold 2024-12-26"
+   ],
+   [
+    "2025-01-01",
+    "holiday -> sold 2025-01-02"
+   ]
+  ],
+  "quote_notes": [
+   [
+    "2026-12-09",
+    "marked at 2026-12-09 15:55"
+   ]
+  ],
+  "monthly": [
+   {
+    "sale_month": "2024-12",
+    "cycles": 2,
+    "pl": 14789,
+    "cumulative": 14789
+   },
+   {
+    "sale_month": "2025-01",
+    "cycles": 2,
+    "pl": 5584,
+    "cumulative": 20373
+   },
+   {
+    "sale_month": "2025-02",
+    "cycles": 2,
+    "pl": 12349,
+    "cumulative": 32722
+   },
+   {
+    "sale_month": "2025-03",
+    "cycles": 2,
+    "pl": -6016,
+    "cumulative": 26705
+   },
+   {
+    "sale_month": "2025-04",
+    "cycles": 3,
+    "pl": -8827,
+    "cumulative": 17878
+   },
+   {
+    "sale_month": "2025-05",
+    "cycles": 2,
+    "pl": 12549,
+    "cumulative": 30427
+   },
+   {
+    "sale_month": "2025-06",
+    "cycles": 2,
+    "pl": 11589,
+    "cumulative": 42016
+   },
+   {
+    "sale_month": "2025-07",
+    "cycles": 2,
+    "pl": -4336,
+    "cumulative": 37680
+   },
+   {
+    "sale_month": "2025-08",
+    "cycles": 2,
+    "pl": 3544,
+    "cumulative": 41224
+   },
+   {
+    "sale_month": "2025-09",
+    "cycles": 2,
+    "pl": -33853,
+    "cumulative": 7371
+   },
+   {
+    "sale_month": "2025-10",
+    "cycles": 3,
+    "pl": 23823,
+    "cumulative": 31194
+   },
+   {
+    "sale_month": "2025-11",
+    "cycles": 2,
+    "pl": -3696,
+    "cumulative": 27498
+   },
+   {
+    "sale_month": "2025-12",
+    "cycles": 2,
+    "pl": -6256,
+    "cumulative": 21242
+   },
+   {
+    "sale_month": "2026-01",
+    "cycles": 2,
+    "pl": 9069,
+    "cumulative": 30311
+   },
+   {
+    "sale_month": "2026-02",
+    "cycles": 2,
+    "pl": 7869,
+    "cumulative": 38180
+   },
+   {
+    "sale_month": "2026-03",
+    "cycles": 2,
+    "pl": 6229,
+    "cumulative": 44409
+   },
+   {
+    "sale_month": "2026-04",
+    "cycles": 3,
+    "pl": -18541,
+    "cumulative": 25868
+   },
+   {
+    "sale_month": "2026-05",
+    "cycles": 2,
+    "pl": 10269,
+    "cumulative": 36137
+   },
+   {
+    "sale_month": "2026-06",
+    "cycles": 2,
+    "pl": 9229,
+    "cumulative": 45366
+   },
+   {
+    "sale_month": "2026-07",
+    "cycles": 2,
+    "pl": 11429,
+    "cumulative": 56795
+   },
+   {
+    "sale_month": "2026-08",
+    "cycles": 2,
+    "pl": 2664,
+    "cumulative": 59459
+   },
+   {
+    "sale_month": "2026-09",
+    "cycles": 3,
+    "pl": -6349,
+    "cumulative": 53110
+   },
+   {
+    "sale_month": "2026-10",
+    "cycles": 2,
+    "pl": 7109,
+    "cumulative": 60219
+   },
+   {
+    "sale_month": "2026-11",
+    "cycles": 2,
+    "pl": -15616,
+    "cumulative": 44603
+   },
+   {
+    "sale_month": "2026-12",
+    "cycles": 1,
+    "pl": 1349,
+    "cumulative": 45952
+   }
+  ]
+ },
+ "phaseB_bid": {
+  "2024_stub": {
+   "cycles": 1,
+   "net": 9914,
+   "won": 1,
+   "lost": 0,
+   "win_rate": 1.0,
+   "avg_win": 9914,
+   "avg_loss": 0,
+   "avg_net_premium_per_cycle": 9914,
+   "avg_buyback_cost_per_cycle": 0,
+   "itm": 0,
+   "open": 0,
+   "worst5": [
+    {
+     "sale_day": "2024-12-18",
+     "expiry": "2024-12-27",
+     "strike": 490.0,
+     "net": 9914,
+     "status": "expired"
+    }
+   ],
+   "max_drawdown": 0,
+   "max_dd_at": "start",
+   "max_dd_peak_at": "start",
+   "longest_losing_streak": 0
+  },
+  "2025": {
+   "cycles": 27,
+   "net": 34981,
+   "won": 24,
+   "lost": 3,
+   "win_rate": 0.889,
+   "avg_win": 5911,
+   "avg_loss": -35624,
+   "avg_net_premium_per_cycle": 6060,
+   "avg_buyback_cost_per_cycle": 4764,
+   "itm": 6,
+   "open": 0,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "expiry": "2025-09-19",
+     "strike": 365.0,
+     "net": -47451,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-05-07",
+     "expiry": "2025-05-16",
+     "strike": 290.0,
+     "net": -44011,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-23",
+     "expiry": "2025-05-02",
+     "strike": 265.0,
+     "net": -15411,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-11-19",
+     "expiry": "2025-11-28",
+     "strike": 425.0,
+     "net": 1189,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-12-03",
+     "expiry": "2025-12-12",
+     "strike": 455.0,
+     "net": 2389,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 68556,
+   "max_dd_at": "2025-09-19",
+   "max_dd_peak_at": "2025-04-17",
+   "longest_losing_streak": 2
+  },
+  "2026": {
+   "cycles": 24,
+   "net": 37219,
+   "won": 19,
+   "lost": 5,
+   "win_rate": 0.792,
+   "avg_win": 4617,
+   "avg_loss": -10100,
+   "avg_net_premium_per_cycle": 4334,
+   "avg_buyback_cost_per_cycle": 2783,
+   "itm": 5,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2026-04-08",
+     "expiry": "2026-04-17",
+     "strike": 372.5,
+     "net": -20635,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-08-12",
+     "expiry": "2026-08-21",
+     "strike": 345.0,
+     "net": -13435,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-05-06",
+     "expiry": "2026-05-15",
+     "strike": 407.5,
+     "net": -9171,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-05-20",
+     "expiry": "2026-05-29",
+     "strike": 425.0,
+     "net": -4571,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-07-29",
+     "expiry": "2026-08-07",
+     "strike": 320.0,
+     "net": -2691,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 28022,
+   "max_dd_at": "2026-05-29",
+   "max_dd_peak_at": "2026-04-02",
+   "longest_losing_streak": 2
+  },
+  "2025_2026": {
+   "cycles": 51,
+   "net": 72200,
+   "won": 43,
+   "lost": 8,
+   "win_rate": 0.843,
+   "avg_win": 5339,
+   "avg_loss": -19672,
+   "avg_net_premium_per_cycle": 5248,
+   "avg_buyback_cost_per_cycle": 3832,
+   "itm": 11,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "expiry": "2025-09-19",
+     "strike": 365.0,
+     "net": -47451,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-05-07",
+     "expiry": "2025-05-16",
+     "strike": 290.0,
+     "net": -44011,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-08",
+     "expiry": "2026-04-17",
+     "strike": 372.5,
+     "net": -20635,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-23",
+     "expiry": "2025-05-02",
+     "strike": 265.0,
+     "net": -15411,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-08-12",
+     "expiry": "2026-08-21",
+     "strike": 345.0,
+     "net": -13435,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 68556,
+   "max_dd_at": "2025-09-19",
+   "max_dd_peak_at": "2025-04-17",
+   "longest_losing_streak": 2
+  },
+  "all": {
+   "cycles": 52,
+   "net": 82115,
+   "won": 44,
+   "lost": 8,
+   "win_rate": 0.846,
+   "avg_win": 5443,
+   "avg_loss": -19672,
+   "avg_net_premium_per_cycle": 5337,
+   "avg_buyback_cost_per_cycle": 3758,
+   "itm": 11,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "expiry": "2025-09-19",
+     "strike": 365.0,
+     "net": -47451,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-05-07",
+     "expiry": "2025-05-16",
+     "strike": 290.0,
+     "net": -44011,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-08",
+     "expiry": "2026-04-17",
+     "strike": 372.5,
+     "net": -20635,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-23",
+     "expiry": "2025-05-02",
+     "strike": 265.0,
+     "net": -15411,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-08-12",
+     "expiry": "2026-08-21",
+     "strike": 345.0,
+     "net": -13435,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 68556,
+   "max_dd_at": "2025-09-19",
+   "max_dd_peak_at": "2025-04-17",
+   "longest_losing_streak": 2
+  },
+  "notes": [
+   [
+    "2024-12-25",
+    "holiday -> sold 2024-12-26"
+   ],
+   [
+    "2025-01-01",
+    "holiday -> sold 2025-01-02"
+   ]
+  ],
+  "quote_notes": [
+   [
+    "2026-12-02",
+    "marked at 2026-12-09 15:55"
+   ]
+  ],
+  "monthly": [
+   {
+    "sale_month": "2024-12",
+    "cycles": 1,
+    "pl": 9914,
+    "cumulative": 9914
+   },
+   {
+    "sale_month": "2025-01",
+    "cycles": 3,
+    "pl": 25223,
+    "cumulative": 35138
+   },
+   {
+    "sale_month": "2025-02",
+    "cycles": 2,
+    "pl": 11389,
+    "cumulative": 46527
+   },
+   {
+    "sale_month": "2025-03",
+    "cycles": 2,
+    "pl": 14189,
+    "cumulative": 60716
+   },
+   {
+    "sale_month": "2025-04",
+    "cycles": 2,
+    "pl": -8542,
+    "cumulative": 52174
+   },
+   {
+    "sale_month": "2025-05",
+    "cycles": 2,
+    "pl": -37816,
+    "cumulative": 14358
+   },
+   {
+    "sale_month": "2025-06",
+    "cycles": 2,
+    "pl": 12229,
+    "cumulative": 26587
+   },
+   {
+    "sale_month": "2025-07",
+    "cycles": 3,
+    "pl": 13144,
+    "cumulative": 39731
+   },
+   {
+    "sale_month": "2025-08",
+    "cycles": 2,
+    "pl": 6749,
+    "cumulative": 46480
+   },
+   {
+    "sale_month": "2025-09",
+    "cycles": 2,
+    "pl": -39816,
+    "cumulative": 6664
+   },
+   {
+    "sale_month": "2025-10",
+    "cycles": 2,
+    "pl": 16549,
+    "cumulative": 23213
+   },
+   {
+    "sale_month": "2025-11",
+    "cycles": 2,
+    "pl": 8784,
+    "cumulative": 31997
+   },
+   {
+    "sale_month": "2025-12",
+    "cycles": 3,
+    "pl": 12898,
+    "cumulative": 44895
+   },
+   {
+    "sale_month": "2026-01",
+    "cycles": 2,
+    "pl": 10989,
+    "cumulative": 55884
+   },
+   {
+    "sale_month": "2026-02",
+    "cycles": 2,
+    "pl": 8149,
+    "cumulative": 64033
+   },
+   {
+    "sale_month": "2026-03",
+    "cycles": 2,
+    "pl": 7589,
+    "cumulative": 71623
+   },
+   {
+    "sale_month": "2026-04",
+    "cycles": 2,
+    "pl": -14280,
+    "cumulative": 57342
+   },
+   {
+    "sale_month": "2026-05",
+    "cycles": 2,
+    "pl": -13741,
+    "cumulative": 43601
+   },
+   {
+    "sale_month": "2026-06",
+    "cycles": 2,
+    "pl": 7629,
+    "cumulative": 51230
+   },
+   {
+    "sale_month": "2026-07",
+    "cycles": 3,
+    "pl": 7698,
+    "cumulative": 58929
+   },
+   {
+    "sale_month": "2026-08",
+    "cycles": 2,
+    "pl": -9160,
+    "cumulative": 49769
+   },
+   {
+    "sale_month": "2026-09",
+    "cycles": 2,
+    "pl": 9269,
+    "cumulative": 59038
+   },
+   {
+    "sale_month": "2026-10",
+    "cycles": 2,
+    "pl": 10509,
+    "cumulative": 69547
+   },
+   {
+    "sale_month": "2026-11",
+    "cycles": 2,
+    "pl": 8949,
+    "cumulative": 78496
+   },
+   {
+    "sale_month": "2026-12",
+    "cycles": 1,
+    "pl": 3618,
+    "cumulative": 82115
+   }
+  ]
+ },
+ "phaseA_mid": {
+  "2024_stub": {
+   "cycles": 2,
+   "net": 14889,
+   "won": 2,
+   "lost": 0,
+   "win_rate": 1.0,
+   "avg_win": 7445,
+   "avg_loss": 0,
+   "avg_net_premium_per_cycle": 7445,
+   "avg_buyback_cost_per_cycle": 0,
+   "itm": 0,
+   "open": 0,
+   "worst5": [
+    {
+     "sale_day": "2024-12-11",
+     "expiry": "2024-12-20",
+     "strike": 430.0,
+     "net": 6155,
+     "status": "expired"
+    },
+    {
+     "sale_day": "2024-12-26",
+     "expiry": "2025-01-03",
+     "strike": 482.5,
+     "net": 8734,
+     "status": "expired"
+    }
+   ],
+   "max_drawdown": 0,
+   "max_dd_at": "start",
+   "max_dd_peak_at": "start",
+   "longest_losing_streak": 0
+  },
+  "2025": {
+   "cycles": 26,
+   "net": 12273,
+   "won": 18,
+   "lost": 8,
+   "win_rate": 0.692,
+   "avg_win": 6158,
+   "avg_loss": -12322,
+   "avg_net_premium_per_cycle": 6177,
+   "avg_buyback_cost_per_cycle": 5705,
+   "itm": 10,
+   "open": 0,
+   "worst5": [
+    {
+     "sale_day": "2025-09-03",
+     "expiry": "2025-09-12",
+     "strike": 350.0,
+     "net": -34503,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-16",
+     "expiry": "2025-04-25",
+     "strike": 260.0,
+     "net": -13311,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-03-19",
+     "expiry": "2025-03-28",
+     "strike": 242.5,
+     "net": -12671,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-07-09",
+     "expiry": "2025-07-18",
+     "strike": 310.0,
+     "net": -11291,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-12-10",
+     "expiry": "2025-12-19",
+     "strike": 465.0,
+     "net": -9511,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 34503,
+   "max_dd_at": "2025-09-12",
+   "max_dd_peak_at": "2025-08-29",
+   "longest_losing_streak": 2
+  },
+  "2026": {
+   "cycles": 25,
+   "net": 28598,
+   "won": 22,
+   "lost": 3,
+   "win_rate": 0.88,
+   "avg_win": 3737,
+   "avg_loss": -17869,
+   "avg_net_premium_per_cycle": 4055,
+   "avg_buyback_cost_per_cycle": 2911,
+   "itm": 4,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2026-04-29",
+     "expiry": "2026-05-08",
+     "strike": 390.0,
+     "net": -24971,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-11-25",
+     "expiry": "2026-12-04",
+     "strike": 380.0,
+     "net": -17731,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-09-30",
+     "expiry": "2026-10-09",
+     "strike": 367.5,
+     "net": -10907,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-08-05",
+     "expiry": "2026-08-14",
+     "strike": 337.5,
+     "net": 489,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-01",
+     "expiry": "2026-04-10",
+     "strike": 400.0,
+     "net": 1463,
+     "status": "expired"
+    }
+   ],
+   "max_drawdown": 24971,
+   "max_dd_at": "2026-05-08",
+   "max_dd_peak_at": "2026-04-24",
+   "longest_losing_streak": 1
+  },
+  "2025_2026": {
+   "cycles": 51,
+   "net": 40871,
+   "won": 40,
+   "lost": 11,
+   "win_rate": 0.784,
+   "avg_win": 4826,
+   "avg_loss": -13835,
+   "avg_net_premium_per_cycle": 5137,
+   "avg_buyback_cost_per_cycle": 4335,
+   "itm": 14,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2025-09-03",
+     "expiry": "2025-09-12",
+     "strike": 350.0,
+     "net": -34503,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-29",
+     "expiry": "2026-05-08",
+     "strike": 390.0,
+     "net": -24971,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-11-25",
+     "expiry": "2026-12-04",
+     "strike": 380.0,
+     "net": -17731,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-16",
+     "expiry": "2025-04-25",
+     "strike": 260.0,
+     "net": -13311,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-03-19",
+     "expiry": "2025-03-28",
+     "strike": 242.5,
+     "net": -12671,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 34503,
+   "max_dd_at": "2025-09-12",
+   "max_dd_peak_at": "2025-08-29",
+   "longest_losing_streak": 2
+  },
+  "all": {
+   "cycles": 53,
+   "net": 55760,
+   "won": 42,
+   "lost": 11,
+   "win_rate": 0.792,
+   "avg_win": 4951,
+   "avg_loss": -13835,
+   "avg_net_premium_per_cycle": 5224,
+   "avg_buyback_cost_per_cycle": 4172,
+   "itm": 14,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2025-09-03",
+     "expiry": "2025-09-12",
+     "strike": 350.0,
+     "net": -34503,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-29",
+     "expiry": "2026-05-08",
+     "strike": 390.0,
+     "net": -24971,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-11-25",
+     "expiry": "2026-12-04",
+     "strike": 380.0,
+     "net": -17731,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-16",
+     "expiry": "2025-04-25",
+     "strike": 260.0,
+     "net": -13311,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-03-19",
+     "expiry": "2025-03-28",
+     "strike": 242.5,
+     "net": -12671,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 34503,
+   "max_dd_at": "2025-09-12",
+   "max_dd_peak_at": "2025-08-29",
+   "longest_losing_streak": 2
+  },
+  "notes": [
+   [
+    "2024-12-25",
+    "holiday -> sold 2024-12-26"
+   ],
+   [
+    "2025-01-01",
+    "holiday -> sold 2025-01-02"
+   ]
+  ],
+  "quote_notes": [
+   [
+    "2026-12-09",
+    "marked at 2026-12-09 15:55"
+   ]
+  ],
+  "monthly": [
+   {
+    "sale_month": "2024-12",
+    "cycles": 2,
+    "pl": 14889,
+    "cumulative": 14889
+   },
+   {
+    "sale_month": "2025-01",
+    "cycles": 2,
+    "pl": 5964,
+    "cumulative": 20853
+   },
+   {
+    "sale_month": "2025-02",
+    "cycles": 2,
+    "pl": 12449,
+    "cumulative": 33302
+   },
+   {
+    "sale_month": "2025-03",
+    "cycles": 2,
+    "pl": -4956,
+    "cumulative": 28345
+   },
+   {
+    "sale_month": "2025-04",
+    "cycles": 3,
+    "pl": -7407,
+    "cumulative": 20938
+   },
+   {
+    "sale_month": "2025-05",
+    "cycles": 2,
+    "pl": 12649,
+    "cumulative": 33587
+   },
+   {
+    "sale_month": "2025-06",
+    "cycles": 2,
+    "pl": 11689,
+    "cumulative": 45276
+   },
+   {
+    "sale_month": "2025-07",
+    "cycles": 2,
+    "pl": -3876,
+    "cumulative": 41400
+   },
+   {
+    "sale_month": "2025-08",
+    "cycles": 2,
+    "pl": 3964,
+    "cumulative": 45364
+   },
+   {
+    "sale_month": "2025-09",
+    "cycles": 2,
+    "pl": -33193,
+    "cumulative": 12171
+   },
+   {
+    "sale_month": "2025-10",
+    "cycles": 3,
+    "pl": 24343,
+    "cumulative": 36514
+   },
+   {
+    "sale_month": "2025-11",
+    "cycles": 2,
+    "pl": -3396,
+    "cumulative": 33118
+   },
+   {
+    "sale_month": "2025-12",
+    "cycles": 2,
+    "pl": -5956,
+    "cumulative": 27162
+   },
+   {
+    "sale_month": "2026-01",
+    "cycles": 2,
+    "pl": 9309,
+    "cumulative": 36471
+   },
+   {
+    "sale_month": "2026-02",
+    "cycles": 2,
+    "pl": 8149,
+    "cumulative": 44620
+   },
+   {
+    "sale_month": "2026-03",
+    "cycles": 2,
+    "pl": 6309,
+    "cumulative": 50929
+   },
+   {
+    "sale_month": "2026-04",
+    "cycles": 3,
+    "pl": -17993,
+    "cumulative": 32936
+   },
+   {
+    "sale_month": "2026-05",
+    "cycles": 2,
+    "pl": 10389,
+    "cumulative": 43325
+   },
+   {
+    "sale_month": "2026-06",
+    "cycles": 2,
+    "pl": 9329,
+    "cumulative": 52654
+   },
+   {
+    "sale_month": "2026-07",
+    "cycles": 2,
+    "pl": 11529,
+    "cumulative": 64183
+   },
+   {
+    "sale_month": "2026-08",
+    "cycles": 2,
+    "pl": 3124,
+    "cumulative": 67307
+   },
+   {
+    "sale_month": "2026-09",
+    "cycles": 3,
+    "pl": -5749,
+    "cumulative": 61558
+   },
+   {
+    "sale_month": "2026-10",
+    "cycles": 2,
+    "pl": 7209,
+    "cumulative": 68767
+   },
+   {
+    "sale_month": "2026-11",
+    "cycles": 2,
+    "pl": -14596,
+    "cumulative": 54171
+   },
+   {
+    "sale_month": "2026-12",
+    "cycles": 1,
+    "pl": 1589,
+    "cumulative": 55760
+   }
+  ]
+ },
+ "phaseB_mid": {
+  "2024_stub": {
+   "cycles": 1,
+   "net": 9974,
+   "won": 1,
+   "lost": 0,
+   "win_rate": 1.0,
+   "avg_win": 9974,
+   "avg_loss": 0,
+   "avg_net_premium_per_cycle": 9974,
+   "avg_buyback_cost_per_cycle": 0,
+   "itm": 0,
+   "open": 0,
+   "worst5": [
+    {
+     "sale_day": "2024-12-18",
+     "expiry": "2024-12-27",
+     "strike": 490.0,
+     "net": 9974,
+     "status": "expired"
+    }
+   ],
+   "max_drawdown": 0,
+   "max_dd_at": "start",
+   "max_dd_peak_at": "start",
+   "longest_losing_streak": 0
+  },
+  "2025": {
+   "cycles": 27,
+   "net": 41701,
+   "won": 24,
+   "lost": 3,
+   "win_rate": 0.889,
+   "avg_win": 6014,
+   "avg_loss": -34211,
+   "avg_net_premium_per_cycle": 6138,
+   "avg_buyback_cost_per_cycle": 4593,
+   "itm": 6,
+   "open": 0,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "expiry": "2025-09-19",
+     "strike": 365.0,
+     "net": -46351,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-05-07",
+     "expiry": "2025-05-16",
+     "strike": 290.0,
+     "net": -42351,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-23",
+     "expiry": "2025-05-02",
+     "strike": 265.0,
+     "net": -13931,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-11-19",
+     "expiry": "2025-11-28",
+     "strike": 425.0,
+     "net": 1409,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-12-03",
+     "expiry": "2025-12-12",
+     "strike": 455.0,
+     "net": 2789,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 63696,
+   "max_dd_at": "2025-09-19",
+   "max_dd_peak_at": "2025-04-17",
+   "longest_losing_streak": 2
+  },
+  "2026": {
+   "cycles": 24,
+   "net": 41323,
+   "won": 19,
+   "lost": 5,
+   "win_rate": 0.792,
+   "avg_win": 4700,
+   "avg_loss": -9596,
+   "avg_net_premium_per_cycle": 4407,
+   "avg_buyback_cost_per_cycle": 2685,
+   "itm": 5,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2026-04-08",
+     "expiry": "2026-04-17",
+     "strike": 372.5,
+     "net": -20311,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-08-12",
+     "expiry": "2026-08-21",
+     "strike": 345.0,
+     "net": -12479,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-05-06",
+     "expiry": "2026-05-15",
+     "strike": 407.5,
+     "net": -8791,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-05-20",
+     "expiry": "2026-05-29",
+     "strike": 425.0,
+     "net": -3911,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-07-29",
+     "expiry": "2026-08-07",
+     "strike": 320.0,
+     "net": -2491,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 26618,
+   "max_dd_at": "2026-05-29",
+   "max_dd_peak_at": "2026-04-02",
+   "longest_losing_streak": 2
+  },
+  "2025_2026": {
+   "cycles": 51,
+   "net": 83024,
+   "won": 43,
+   "lost": 8,
+   "win_rate": 0.843,
+   "avg_win": 5433,
+   "avg_loss": -18827,
+   "avg_net_premium_per_cycle": 5323,
+   "avg_buyback_cost_per_cycle": 3695,
+   "itm": 11,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "expiry": "2025-09-19",
+     "strike": 365.0,
+     "net": -46351,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-05-07",
+     "expiry": "2025-05-16",
+     "strike": 290.0,
+     "net": -42351,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-08",
+     "expiry": "2026-04-17",
+     "strike": 372.5,
+     "net": -20311,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-23",
+     "expiry": "2025-05-02",
+     "strike": 265.0,
+     "net": -13931,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-08-12",
+     "expiry": "2026-08-21",
+     "strike": 345.0,
+     "net": -12479,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 63696,
+   "max_dd_at": "2025-09-19",
+   "max_dd_peak_at": "2025-04-17",
+   "longest_losing_streak": 2
+  },
+  "all": {
+   "cycles": 52,
+   "net": 92998,
+   "won": 44,
+   "lost": 8,
+   "win_rate": 0.846,
+   "avg_win": 5537,
+   "avg_loss": -18827,
+   "avg_net_premium_per_cycle": 5412,
+   "avg_buyback_cost_per_cycle": 3624,
+   "itm": 11,
+   "open": 1,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "expiry": "2025-09-19",
+     "strike": 365.0,
+     "net": -46351,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-05-07",
+     "expiry": "2025-05-16",
+     "strike": 290.0,
+     "net": -42351,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-04-08",
+     "expiry": "2026-04-17",
+     "strike": 372.5,
+     "net": -20311,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2025-04-23",
+     "expiry": "2025-05-02",
+     "strike": 265.0,
+     "net": -13931,
+     "status": "ITM"
+    },
+    {
+     "sale_day": "2026-08-12",
+     "expiry": "2026-08-21",
+     "strike": 345.0,
+     "net": -12479,
+     "status": "ITM"
+    }
+   ],
+   "max_drawdown": 63696,
+   "max_dd_at": "2025-09-19",
+   "max_dd_peak_at": "2025-04-17",
+   "longest_losing_streak": 2
+  },
+  "notes": [
+   [
+    "2024-12-25",
+    "holiday -> sold 2024-12-26"
+   ],
+   [
+    "2025-01-01",
+    "holiday -> sold 2025-01-02"
+   ]
+  ],
+  "quote_notes": [
+   [
+    "2026-12-02",
+    "marked at 2026-12-09 15:55"
+   ]
+  ],
+  "monthly": [
+   {
+    "sale_month": "2024-12",
+    "cycles": 1,
+    "pl": 9974,
+    "cumulative": 9974
+   },
+   {
+    "sale_month": "2025-01",
+    "cycles": 3,
+    "pl": 25443,
+    "cumulative": 35418
+   },
+   {
+    "sale_month": "2025-02",
+    "cycles": 2,
+    "pl": 11469,
+    "cumulative": 46887
+   },
+   {
+    "sale_month": "2025-03",
+    "cycles": 2,
+    "pl": 14269,
+    "cumulative": 61156
+   },
+   {
+    "sale_month": "2025-04",
+    "cycles": 2,
+    "pl": -6782,
+    "cumulative": 54374
+   },
+   {
+    "sale_month": "2025-05",
+    "cycles": 2,
+    "pl": -36116,
+    "cumulative": 18258
+   },
+   {
+    "sale_month": "2025-06",
+    "cycles": 2,
+    "pl": 12629,
+    "cumulative": 30887
+   },
+   {
+    "sale_month": "2025-07",
+    "cycles": 3,
+    "pl": 13244,
+    "cumulative": 44131
+   },
+   {
+    "sale_month": "2025-08",
+    "cycles": 2,
+    "pl": 6829,
+    "cumulative": 50960
+   },
+   {
+    "sale_month": "2025-09",
+    "cycles": 2,
+    "pl": -38676,
+    "cumulative": 12284
+   },
+   {
+    "sale_month": "2025-10",
+    "cycles": 2,
+    "pl": 16649,
+    "cumulative": 28933
+   },
+   {
+    "sale_month": "2025-11",
+    "cycles": 2,
+    "pl": 9364,
+    "cumulative": 38297
+   },
+   {
+    "sale_month": "2025-12",
+    "cycles": 3,
+    "pl": 13378,
+    "cumulative": 51675
+   },
+   {
+    "sale_month": "2026-01",
+    "cycles": 2,
+    "pl": 11129,
+    "cumulative": 62804
+   },
+   {
+    "sale_month": "2026-02",
+    "cycles": 2,
+    "pl": 8209,
+    "cumulative": 71013
+   },
+   {
+    "sale_month": "2026-03",
+    "cycles": 2,
+    "pl": 7689,
+    "cumulative": 78703
+   },
+   {
+    "sale_month": "2026-04",
+    "cycles": 2,
+    "pl": -13916,
+    "cumulative": 64786
+   },
+   {
+    "sale_month": "2026-05",
+    "cycles": 2,
+    "pl": -12701,
+    "cumulative": 52085
+   },
+   {
+    "sale_month": "2026-06",
+    "cycles": 2,
+    "pl": 8049,
+    "cumulative": 60134
+   },
+   {
+    "sale_month": "2026-07",
+    "cycles": 3,
+    "pl": 8178,
+    "cumulative": 68313
+   },
+   {
+    "sale_month": "2026-08",
+    "cycles": 2,
+    "pl": -8144,
+    "cumulative": 60169
+   },
+   {
+    "sale_month": "2026-09",
+    "cycles": 2,
+    "pl": 9369,
+    "cumulative": 69538
+   },
+   {
+    "sale_month": "2026-10",
+    "cycles": 2,
+    "pl": 10629,
+    "cumulative": 80167
+   },
+   {
+    "sale_month": "2026-11",
+    "cycles": 2,
+    "pl": 9129,
+    "cumulative": 89296
+   },
+   {
+    "sale_month": "2026-12",
+    "cycles": 1,
+    "pl": 3702,
+    "cumulative": 92998
+   }
+  ]
+ },
+ "ranges": {
+  "bid": {
+   "2024_stub": {
+    "net": [
+     9914,
+     14789
+    ],
+    "cycles": [
+     2,
+     1
+    ],
+    "won": [
+     2,
+     1
+    ],
+    "lost": [
+     0,
+     0
+    ],
+    "avg_net_premium_per_cycle": [
+     7395,
+     9914
+    ],
+    "max_drawdown": [
+     0,
+     0
+    ]
+   },
+   "2025": {
+    "net": [
+     6453,
+     34981
+    ],
+    "cycles": [
+     26,
+     27
+    ],
+    "won": [
+     18,
+     24
+    ],
+    "lost": [
+     8,
+     3
+    ],
+    "avg_net_premium_per_cycle": [
+     6116,
+     6060
+    ],
+    "max_drawdown": [
+     35715,
+     68556
+    ]
+   },
+   "2026": {
+    "net": [
+     24710,
+     37219
+    ],
+    "cycles": [
+     25,
+     24
+    ],
+    "won": [
+     22,
+     19
+    ],
+    "lost": [
+     3,
+     5
+    ],
+    "avg_net_premium_per_cycle": [
+     3981,
+     4334
+    ],
+    "max_drawdown": [
+     25451,
+     28022
+    ]
+   },
+   "2025_2026": {
+    "net": [
+     31163,
+     72200
+    ],
+    "cycles": [
+     51,
+     51
+    ],
+    "won": [
+     40,
+     43
+    ],
+    "lost": [
+     11,
+     8
+    ],
+    "avg_net_premium_per_cycle": [
+     5070,
+     5248
+    ],
+    "max_drawdown": [
+     35715,
+     68556
+    ]
+   },
+   "all": {
+    "net": [
+     45952,
+     82115
+    ],
+    "cycles": [
+     53,
+     52
+    ],
+    "won": [
+     42,
+     44
+    ],
+    "lost": [
+     11,
+     8
+    ],
+    "avg_net_premium_per_cycle": [
+     5158,
+     5337
+    ],
+    "max_drawdown": [
+     35715,
+     68556
+    ]
+   }
+  },
+  "mid": {
+   "2024_stub": {
+    "net": [
+     9974,
+     14889
+    ],
+    "cycles": [
+     2,
+     1
+    ],
+    "won": [
+     2,
+     1
+    ],
+    "lost": [
+     0,
+     0
+    ],
+    "avg_net_premium_per_cycle": [
+     7445,
+     9974
+    ],
+    "max_drawdown": [
+     0,
+     0
+    ]
+   },
+   "2025": {
+    "net": [
+     12273,
+     41701
+    ],
+    "cycles": [
+     26,
+     27
+    ],
+    "won": [
+     18,
+     24
+    ],
+    "lost": [
+     8,
+     3
+    ],
+    "avg_net_premium_per_cycle": [
+     6177,
+     6138
+    ],
+    "max_drawdown": [
+     34503,
+     63696
+    ]
+   },
+   "2026": {
+    "net": [
+     28598,
+     41323
+    ],
+    "cycles": [
+     25,
+     24
+    ],
+    "won": [
+     22,
+     19
+    ],
+    "lost": [
+     3,
+     5
+    ],
+    "avg_net_premium_per_cycle": [
+     4055,
+     4407
+    ],
+    "max_drawdown": [
+     24971,
+     26618
+    ]
+   },
+   "2025_2026": {
+    "net": [
+     40871,
+     83024
+    ],
+    "cycles": [
+     51,
+     51
+    ],
+    "won": [
+     40,
+     43
+    ],
+    "lost": [
+     11,
+     8
+    ],
+    "avg_net_premium_per_cycle": [
+     5137,
+     5323
+    ],
+    "max_drawdown": [
+     34503,
+     63696
+    ]
+   },
+   "all": {
+    "net": [
+     55760,
+     92998
+    ],
+    "cycles": [
+     53,
+     52
+    ],
+    "won": [
+     42,
+     44
+    ],
+    "lost": [
+     11,
+     8
+    ],
+    "avg_net_premium_per_cycle": [
+     5224,
+     5412
+    ],
+    "max_drawdown": [
+     34503,
+     63696
+    ]
+   }
+  }
+ }
+}
