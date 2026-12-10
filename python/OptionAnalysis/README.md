@@ -548,3 +548,15 @@ Question: were the big losing weeks sold in high-fear weeks (low fear/greed scor
 - `backtest/fear_recovery_study.py` is the price-only "V recovery" check (return to the next Friday, share closing above 104/105%, max run-up) for 2022-2024, 2025 and 2026; `backtest/fear_prior_year_bs.py` is the earlier Black-Scholes approximation, superseded by the real 2025 data.
 
 Findings: strong in 2026 (42 of 42 grid rules on Wednesday and 38 of 42 on Thursday beat fixed 104%), mostly not in 2025 (8 of 42 and 12 of 42). The round rule F&G <= 40 -> 107% is noise out of sample; skipping after a -5% week loses money in 2025. F&G <= 45 widen/skip helps in both years but mainly in the second half of 2025, when every wider strike did better. Low fear shows a modest mean-reversion tendency in prices (2022-24 and 2026, not 2025). Treat any of these rules as overfit.
+
+## Friday afternoon buyback (Dec 2026)
+
+John: "What if I did a buyback of the option on Friday afternoon instead of just letting them expire." Base: sell 5 calls at 104% (also 105%) at 10:00 ET each Wednesday (also Thursday), 1,000 shares. Both cached years.
+- A: let it expire; if ITM the 500 shares are called away at the strike and rebought at the next session's open. B: same, rebuy at the expiry-day close.
+- C: buy back every call on expiry day at the ask (OTM and ITM), 13:00 / 14:00 / 15:00 / 15:30 / 15:55 ET. D: buy back only if the stock is at or above strike minus $1 at that time.
+- `backtest/build_friday_cache.py` extracts the afternoon quotes from the cached raw cbbo-1m files (no download) into `reports/friday/quotes_friday.csv`; `backtest/friday_buyback.py` runs the comparison; `backtest/friday_week_detail.py` and `backtest/friday_weekend_gaps.py` give the per-week and weekend-gap detail.
+- Option-only P&L for A and B settles an ITM call at intrinsic on the official close (so A and B have the same option-only P&L and differ only in the account). Earlier sections settled ITM calls at the 15:55 ask, so those totals differ by the spread.
+
+## After a losing week (Dec 2026)
+
+The week after a losing week, widen to 106/107/108/110% or skip. Two signals, both known at the sale moment: S1 = the most recent call that has already expired (sold two weeks earlier) lost; S2 = the still-open call sold last week is ITM at the sale moment. "One week" and "until a 104% week wins" variants. Script: `backtest/after_losing_week.py`; outputs in `reports/afterloss/`.
