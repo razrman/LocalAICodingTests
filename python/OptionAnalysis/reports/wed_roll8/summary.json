@@ -1,0 +1,996 @@
+{
+ "bid": {
+  "2024_stub": {
+   "weeks": 3,
+   "net": -9451,
+   "winning_weeks": 2,
+   "losing_weeks": 1,
+   "win_rate": 0.667,
+   "avg_win": 8800,
+   "avg_loss": -27051,
+   "avg_net_premium_per_week": 8234,
+   "avg_buyback_cost_per_week": 11385,
+   "worst5": [
+    {
+     "sale_day": "2024-12-11",
+     "buyback_day": "2024-12-18",
+     "strike": 430.0,
+     "net": -27051
+    },
+    {
+     "sale_day": "2024-12-26",
+     "buyback_day": "2025-01-02",
+     "strike": 482.5,
+     "net": 8650
+    },
+    {
+     "sale_day": "2024-12-18",
+     "buyback_day": "2024-12-26",
+     "strike": 490.0,
+     "net": 8949
+    }
+   ],
+   "max_drawdown": 27051,
+   "max_dd_at": "2024-12-18",
+   "max_dd_peak_at": "start",
+   "longest_losing_streak": 1
+  },
+  "2025": {
+   "weeks": 53,
+   "net": 9432,
+   "winning_weeks": 38,
+   "losing_weeks": 15,
+   "win_rate": 0.717,
+   "avg_win": 4753,
+   "avg_loss": -11413,
+   "avg_net_premium_per_week": 6088,
+   "avg_buyback_cost_per_week": 5910,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "buyback_day": "2025-09-17",
+     "strike": 365.0,
+     "net": -38651
+    },
+    {
+     "sale_day": "2025-05-07",
+     "buyback_day": "2025-05-14",
+     "strike": 290.0,
+     "net": -36611
+    },
+    {
+     "sale_day": "2025-03-19",
+     "buyback_day": "2025-03-26",
+     "strike": 242.5,
+     "net": -24931
+    },
+    {
+     "sale_day": "2025-12-10",
+     "buyback_day": "2025-12-17",
+     "strike": 465.0,
+     "net": -19211
+    },
+    {
+     "sale_day": "2025-08-06",
+     "buyback_day": "2025-08-13",
+     "strike": 325.0,
+     "net": -13651
+    }
+   ],
+   "max_drawdown": 70785,
+   "max_dd_at": "2025-09-24",
+   "max_dd_peak_at": "2025-03-19",
+   "longest_losing_streak": 3
+  },
+  "2026": {
+   "weeks": 49,
+   "net": 11856,
+   "winning_weeks": 35,
+   "losing_weeks": 14,
+   "win_rate": 0.714,
+   "avg_win": 3377,
+   "avg_loss": -7596,
+   "avg_net_premium_per_week": 4154,
+   "avg_buyback_cost_per_week": 3912,
+   "worst5": [
+    {
+     "sale_day": "2026-11-25",
+     "buyback_day": "2026-12-02",
+     "strike": 380.0,
+     "net": -25891
+    },
+    {
+     "sale_day": "2026-05-06",
+     "buyback_day": "2026-05-13",
+     "strike": 407.5,
+     "net": -18931
+    },
+    {
+     "sale_day": "2026-06-24",
+     "buyback_day": "2026-07-01",
+     "strike": 397.5,
+     "net": -17531
+    },
+    {
+     "sale_day": "2026-05-20",
+     "buyback_day": "2026-05-27",
+     "strike": 425.0,
+     "net": -9731
+    },
+    {
+     "sale_day": "2026-09-30",
+     "buyback_day": "2026-10-07",
+     "strike": 367.5,
+     "net": -7307
+    }
+   ],
+   "max_drawdown": 27110,
+   "max_dd_at": "2026-12-02",
+   "max_dd_peak_at": "2026-04-08",
+   "longest_losing_streak": 2
+  },
+  "2025_2026": {
+   "weeks": 102,
+   "net": 21288,
+   "winning_weeks": 73,
+   "losing_weeks": 29,
+   "win_rate": 0.716,
+   "avg_win": 4093,
+   "avg_loss": -9570,
+   "avg_net_premium_per_week": 5159,
+   "avg_buyback_cost_per_week": 4950,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "buyback_day": "2025-09-17",
+     "strike": 365.0,
+     "net": -38651
+    },
+    {
+     "sale_day": "2025-05-07",
+     "buyback_day": "2025-05-14",
+     "strike": 290.0,
+     "net": -36611
+    },
+    {
+     "sale_day": "2026-11-25",
+     "buyback_day": "2026-12-02",
+     "strike": 380.0,
+     "net": -25891
+    },
+    {
+     "sale_day": "2025-03-19",
+     "buyback_day": "2025-03-26",
+     "strike": 242.5,
+     "net": -24931
+    },
+    {
+     "sale_day": "2025-12-10",
+     "buyback_day": "2025-12-17",
+     "strike": 465.0,
+     "net": -19211
+    }
+   ],
+   "max_drawdown": 70785,
+   "max_dd_at": "2025-09-24",
+   "max_dd_peak_at": "2025-03-19",
+   "longest_losing_streak": 3
+  },
+  "all": {
+   "weeks": 105,
+   "net": 11837,
+   "winning_weeks": 75,
+   "losing_weeks": 30,
+   "win_rate": 0.714,
+   "avg_win": 4219,
+   "avg_loss": -10153,
+   "avg_net_premium_per_week": 5247,
+   "avg_buyback_cost_per_week": 5134,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "buyback_day": "2025-09-17",
+     "strike": 365.0,
+     "net": -38651
+    },
+    {
+     "sale_day": "2025-05-07",
+     "buyback_day": "2025-05-14",
+     "strike": 290.0,
+     "net": -36611
+    },
+    {
+     "sale_day": "2024-12-11",
+     "buyback_day": "2024-12-18",
+     "strike": 430.0,
+     "net": -27051
+    },
+    {
+     "sale_day": "2026-11-25",
+     "buyback_day": "2026-12-02",
+     "strike": 380.0,
+     "net": -25891
+    },
+    {
+     "sale_day": "2025-03-19",
+     "buyback_day": "2025-03-26",
+     "strike": 242.5,
+     "net": -24931
+    }
+   ],
+   "max_drawdown": 70785,
+   "max_dd_at": "2025-09-24",
+   "max_dd_peak_at": "2025-03-19",
+   "longest_losing_streak": 3
+  },
+  "notes": [
+   [
+    "2024-12-25",
+    "holiday -> sold 2024-12-26"
+   ],
+   [
+    "2025-01-01",
+    "holiday -> sold 2025-01-02"
+   ]
+  ],
+  "quote_notes": [
+   [
+    "2026-07-22",
+    "buyback quote missing all day; intrinsic used"
+   ],
+   [
+    "2026-12-09",
+    "marked at 2026-12-09 15:55"
+   ]
+  ],
+  "monthly": [
+   {
+    "sale_month": "2024-12",
+    "weeks": 3,
+    "premium_net": 24703,
+    "buyback_cost": 34155,
+    "pl": -9451,
+    "cumulative": -9451,
+    "wins": 2,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-01",
+    "weeks": 5,
+    "premium_net": 46732,
+    "buyback_cost": 22651,
+    "pl": 24082,
+    "cumulative": 14630,
+    "wins": 4,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-02",
+    "weeks": 4,
+    "premium_net": 23738,
+    "buyback_cost": 13334,
+    "pl": 10405,
+    "cumulative": 25035,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-03",
+    "weeks": 4,
+    "premium_net": 26378,
+    "buyback_cost": 31176,
+    "pl": -4798,
+    "cumulative": 20237,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-04",
+    "weeks": 5,
+    "premium_net": 34733,
+    "buyback_cost": 23691,
+    "pl": 11042,
+    "cumulative": 31279,
+    "wins": 4,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-05",
+    "weeks": 4,
+    "premium_net": 23178,
+    "buyback_cost": 51304,
+    "pl": -28126,
+    "cumulative": 3153,
+    "wins": 2,
+    "losses": 2
+   },
+   {
+    "sale_month": "2025-06",
+    "weeks": 4,
+    "premium_net": 23818,
+    "buyback_cost": 6059,
+    "pl": 17759,
+    "cumulative": 20912,
+    "wins": 4,
+    "losses": 0
+   },
+   {
+    "sale_month": "2025-07",
+    "weeks": 5,
+    "premium_net": 24573,
+    "buyback_cost": 19875,
+    "pl": 4698,
+    "cumulative": 25610,
+    "wins": 3,
+    "losses": 2
+   },
+   {
+    "sale_month": "2025-08",
+    "weeks": 4,
+    "premium_net": 13898,
+    "buyback_cost": 29659,
+    "pl": -15760,
+    "cumulative": 9850,
+    "wins": 2,
+    "losses": 2
+   },
+   {
+    "sale_month": "2025-09",
+    "weeks": 4,
+    "premium_net": 19906,
+    "buyback_cost": 58901,
+    "pl": -38995,
+    "cumulative": -29145,
+    "wins": 1,
+    "losses": 3
+   },
+   {
+    "sale_month": "2025-10",
+    "weeks": 5,
+    "premium_net": 40372,
+    "buyback_cost": 21875,
+    "pl": 18498,
+    "cumulative": -10647,
+    "wins": 5,
+    "losses": 0
+   },
+   {
+    "sale_month": "2025-11",
+    "weeks": 4,
+    "premium_net": 21498,
+    "buyback_cost": 7568,
+    "pl": 13930,
+    "cumulative": 3283,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-12",
+    "weeks": 5,
+    "premium_net": 23813,
+    "buyback_cost": 27115,
+    "pl": -3302,
+    "cumulative": -19,
+    "wins": 4,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-01",
+    "weeks": 4,
+    "premium_net": 20058,
+    "buyback_cost": 10043,
+    "pl": 10015,
+    "cumulative": 9996,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-02",
+    "weeks": 4,
+    "premium_net": 16018,
+    "buyback_cost": 4235,
+    "pl": 11784,
+    "cumulative": 21780,
+    "wins": 4,
+    "losses": 0
+   },
+   {
+    "sale_month": "2026-03",
+    "weeks": 4,
+    "premium_net": 13818,
+    "buyback_cost": 2998,
+    "pl": 10821,
+    "cumulative": 32601,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-04",
+    "weeks": 5,
+    "premium_net": 19389,
+    "buyback_cost": 19272,
+    "pl": 117,
+    "cumulative": 32718,
+    "wins": 2,
+    "losses": 3
+   },
+   {
+    "sale_month": "2026-05",
+    "weeks": 4,
+    "premium_net": 18498,
+    "buyback_cost": 37467,
+    "pl": -18969,
+    "cumulative": 13749,
+    "wins": 2,
+    "losses": 2
+   },
+   {
+    "sale_month": "2026-06",
+    "weeks": 4,
+    "premium_net": 16858,
+    "buyback_cost": 23331,
+    "pl": -6472,
+    "cumulative": 7276,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-07",
+    "weeks": 5,
+    "premium_net": 25533,
+    "buyback_cost": 9784,
+    "pl": 15749,
+    "cumulative": 23025,
+    "wins": 4,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-08",
+    "weeks": 4,
+    "premium_net": 12914,
+    "buyback_cost": 7781,
+    "pl": 5133,
+    "cumulative": 28159,
+    "wins": 4,
+    "losses": 0
+   },
+   {
+    "sale_month": "2026-09",
+    "weeks": 5,
+    "premium_net": 16405,
+    "buyback_cost": 22448,
+    "pl": -6043,
+    "cumulative": 22115,
+    "wins": 2,
+    "losses": 3
+   },
+   {
+    "sale_month": "2026-10",
+    "weeks": 4,
+    "premium_net": 17618,
+    "buyback_cost": 16363,
+    "pl": 1255,
+    "cumulative": 23371,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-11",
+    "weeks": 4,
+    "premium_net": 18418,
+    "buyback_cost": 34920,
+    "pl": -16502,
+    "cumulative": 6869,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-12",
+    "weeks": 2,
+    "premium_net": 8029,
+    "buyback_cost": 3061,
+    "pl": 4968,
+    "cumulative": 11837,
+    "wins": 2,
+    "losses": 0
+   }
+  ]
+ },
+ "mid": {
+  "2024_stub": {
+   "weeks": 3,
+   "net": -9111,
+   "winning_weeks": 2,
+   "losing_weeks": 1,
+   "win_rate": 0.667,
+   "avg_win": 8870,
+   "avg_loss": -26851,
+   "avg_net_premium_per_week": 8288,
+   "avg_buyback_cost_per_week": 11325,
+   "worst5": [
+    {
+     "sale_day": "2024-12-11",
+     "buyback_day": "2024-12-18",
+     "strike": 430.0,
+     "net": -26851
+    },
+    {
+     "sale_day": "2024-12-26",
+     "buyback_day": "2025-01-02",
+     "strike": 482.5,
+     "net": 8718
+    },
+    {
+     "sale_day": "2024-12-18",
+     "buyback_day": "2024-12-26",
+     "strike": 490.0,
+     "net": 9021
+    }
+   ],
+   "max_drawdown": 26851,
+   "max_dd_at": "2024-12-18",
+   "max_dd_peak_at": "start",
+   "longest_losing_streak": 1
+  },
+  "2025": {
+   "weeks": 53,
+   "net": 15752,
+   "winning_weeks": 38,
+   "losing_weeks": 15,
+   "win_rate": 0.717,
+   "avg_win": 4863,
+   "avg_loss": -11269,
+   "avg_net_premium_per_week": 6157,
+   "avg_buyback_cost_per_week": 5860,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "buyback_day": "2025-09-17",
+     "strike": 365.0,
+     "net": -38451
+    },
+    {
+     "sale_day": "2025-05-07",
+     "buyback_day": "2025-05-14",
+     "strike": 290.0,
+     "net": -36311
+    },
+    {
+     "sale_day": "2025-03-19",
+     "buyback_day": "2025-03-26",
+     "strike": 242.5,
+     "net": -24731
+    },
+    {
+     "sale_day": "2025-12-10",
+     "buyback_day": "2025-12-17",
+     "strike": 465.0,
+     "net": -19071
+    },
+    {
+     "sale_day": "2025-08-06",
+     "buyback_day": "2025-08-13",
+     "strike": 325.0,
+     "net": -13451
+    }
+   ],
+   "max_drawdown": 67877,
+   "max_dd_at": "2025-09-24",
+   "max_dd_peak_at": "2025-03-19",
+   "longest_losing_streak": 3
+  },
+  "2026": {
+   "weeks": 49,
+   "net": 18084,
+   "winning_weeks": 36,
+   "losing_weeks": 13,
+   "win_rate": 0.735,
+   "avg_win": 3384,
+   "avg_loss": -7979,
+   "avg_net_premium_per_week": 4227,
+   "avg_buyback_cost_per_week": 3858,
+   "worst5": [
+    {
+     "sale_day": "2026-11-25",
+     "buyback_day": "2026-12-02",
+     "strike": 380.0,
+     "net": -25211
+    },
+    {
+     "sale_day": "2026-05-06",
+     "buyback_day": "2026-05-13",
+     "strike": 407.5,
+     "net": -18591
+    },
+    {
+     "sale_day": "2026-06-24",
+     "buyback_day": "2026-07-01",
+     "strike": 397.5,
+     "net": -17071
+    },
+    {
+     "sale_day": "2026-05-20",
+     "buyback_day": "2026-05-27",
+     "strike": 425.0,
+     "net": -9611
+    },
+    {
+     "sale_day": "2026-09-30",
+     "buyback_day": "2026-10-07",
+     "strike": 367.5,
+     "net": -7207
+    }
+   ],
+   "max_drawdown": 25211,
+   "max_dd_at": "2026-12-02",
+   "max_dd_peak_at": "2026-11-25",
+   "longest_losing_streak": 2
+  },
+  "2025_2026": {
+   "weeks": 102,
+   "net": 33836,
+   "winning_weeks": 74,
+   "losing_weeks": 28,
+   "win_rate": 0.725,
+   "avg_win": 4143,
+   "avg_loss": -9741,
+   "avg_net_premium_per_week": 5230,
+   "avg_buyback_cost_per_week": 4898,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "buyback_day": "2025-09-17",
+     "strike": 365.0,
+     "net": -38451
+    },
+    {
+     "sale_day": "2025-05-07",
+     "buyback_day": "2025-05-14",
+     "strike": 290.0,
+     "net": -36311
+    },
+    {
+     "sale_day": "2026-11-25",
+     "buyback_day": "2026-12-02",
+     "strike": 380.0,
+     "net": -25211
+    },
+    {
+     "sale_day": "2025-03-19",
+     "buyback_day": "2025-03-26",
+     "strike": 242.5,
+     "net": -24731
+    },
+    {
+     "sale_day": "2025-12-10",
+     "buyback_day": "2025-12-17",
+     "strike": 465.0,
+     "net": -19071
+    }
+   ],
+   "max_drawdown": 67877,
+   "max_dd_at": "2025-09-24",
+   "max_dd_peak_at": "2025-03-19",
+   "longest_losing_streak": 3
+  },
+  "all": {
+   "weeks": 105,
+   "net": 24725,
+   "winning_weeks": 76,
+   "losing_weeks": 29,
+   "win_rate": 0.724,
+   "avg_win": 4268,
+   "avg_loss": -10331,
+   "avg_net_premium_per_week": 5317,
+   "avg_buyback_cost_per_week": 5082,
+   "worst5": [
+    {
+     "sale_day": "2025-09-10",
+     "buyback_day": "2025-09-17",
+     "strike": 365.0,
+     "net": -38451
+    },
+    {
+     "sale_day": "2025-05-07",
+     "buyback_day": "2025-05-14",
+     "strike": 290.0,
+     "net": -36311
+    },
+    {
+     "sale_day": "2024-12-11",
+     "buyback_day": "2024-12-18",
+     "strike": 430.0,
+     "net": -26851
+    },
+    {
+     "sale_day": "2026-11-25",
+     "buyback_day": "2026-12-02",
+     "strike": 380.0,
+     "net": -25211
+    },
+    {
+     "sale_day": "2025-03-19",
+     "buyback_day": "2025-03-26",
+     "strike": 242.5,
+     "net": -24731
+    }
+   ],
+   "max_drawdown": 67877,
+   "max_dd_at": "2025-09-24",
+   "max_dd_peak_at": "2025-03-19",
+   "longest_losing_streak": 3
+  },
+  "notes": [
+   [
+    "2024-12-25",
+    "holiday -> sold 2024-12-26"
+   ],
+   [
+    "2025-01-01",
+    "holiday -> sold 2025-01-02"
+   ]
+  ],
+  "quote_notes": [
+   [
+    "2026-07-22",
+    "buyback quote missing all day; intrinsic used"
+   ],
+   [
+    "2026-12-09",
+    "marked at 2026-12-09 15:55"
+   ]
+  ],
+  "monthly": [
+   {
+    "sale_month": "2024-12",
+    "weeks": 3,
+    "premium_net": 24863,
+    "buyback_cost": 33975,
+    "pl": -9111,
+    "cumulative": -9111,
+    "wins": 2,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-01",
+    "weeks": 5,
+    "premium_net": 47092,
+    "buyback_cost": 22407,
+    "pl": 24686,
+    "cumulative": 15574,
+    "wins": 4,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-02",
+    "weeks": 4,
+    "premium_net": 23918,
+    "buyback_cost": 13202,
+    "pl": 10717,
+    "cumulative": 26291,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-03",
+    "weeks": 4,
+    "premium_net": 26578,
+    "buyback_cost": 30988,
+    "pl": -4410,
+    "cumulative": 21881,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-04",
+    "weeks": 5,
+    "premium_net": 35093,
+    "buyback_cost": 23515,
+    "pl": 11578,
+    "cumulative": 33459,
+    "wins": 4,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-05",
+    "weeks": 4,
+    "premium_net": 23358,
+    "buyback_cost": 50964,
+    "pl": -27606,
+    "cumulative": 5853,
+    "wins": 2,
+    "losses": 2
+   },
+   {
+    "sale_month": "2025-06",
+    "weeks": 4,
+    "premium_net": 24318,
+    "buyback_cost": 6003,
+    "pl": 18315,
+    "cumulative": 24168,
+    "wins": 4,
+    "losses": 0
+   },
+   {
+    "sale_month": "2025-07",
+    "weeks": 5,
+    "premium_net": 24773,
+    "buyback_cost": 19763,
+    "pl": 5010,
+    "cumulative": 29178,
+    "wins": 3,
+    "losses": 2
+   },
+   {
+    "sale_month": "2025-08",
+    "weeks": 4,
+    "premium_net": 14038,
+    "buyback_cost": 29411,
+    "pl": -15372,
+    "cumulative": 13806,
+    "wins": 2,
+    "losses": 2
+   },
+   {
+    "sale_month": "2025-09",
+    "weeks": 4,
+    "premium_net": 20006,
+    "buyback_cost": 58321,
+    "pl": -38315,
+    "cumulative": -24509,
+    "wins": 1,
+    "losses": 3
+   },
+   {
+    "sale_month": "2025-10",
+    "weeks": 5,
+    "premium_net": 40992,
+    "buyback_cost": 21647,
+    "pl": 19346,
+    "cumulative": -5163,
+    "wins": 5,
+    "losses": 0
+   },
+   {
+    "sale_month": "2025-11",
+    "weeks": 4,
+    "premium_net": 21978,
+    "buyback_cost": 7416,
+    "pl": 14562,
+    "cumulative": 9399,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2025-12",
+    "weeks": 5,
+    "premium_net": 24173,
+    "buyback_cost": 26931,
+    "pl": -2758,
+    "cumulative": 6641,
+    "wins": 4,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-01",
+    "weeks": 4,
+    "premium_net": 20438,
+    "buyback_cost": 9867,
+    "pl": 10571,
+    "cumulative": 17212,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-02",
+    "weeks": 4,
+    "premium_net": 16358,
+    "buyback_cost": 4163,
+    "pl": 12196,
+    "cumulative": 29408,
+    "wins": 4,
+    "losses": 0
+   },
+   {
+    "sale_month": "2026-03",
+    "weeks": 4,
+    "premium_net": 13998,
+    "buyback_cost": 2942,
+    "pl": 11057,
+    "cumulative": 40465,
+    "wins": 4,
+    "losses": 0
+   },
+   {
+    "sale_month": "2026-04",
+    "weeks": 5,
+    "premium_net": 19561,
+    "buyback_cost": 19144,
+    "pl": 417,
+    "cumulative": 40881,
+    "wins": 2,
+    "losses": 3
+   },
+   {
+    "sale_month": "2026-05",
+    "weeks": 4,
+    "premium_net": 18698,
+    "buyback_cost": 37063,
+    "pl": -18365,
+    "cumulative": 22517,
+    "wins": 2,
+    "losses": 2
+   },
+   {
+    "sale_month": "2026-06",
+    "weeks": 4,
+    "premium_net": 17378,
+    "buyback_cost": 22899,
+    "pl": -5520,
+    "cumulative": 16996,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-07",
+    "weeks": 5,
+    "premium_net": 25953,
+    "buyback_cost": 9592,
+    "pl": 16361,
+    "cumulative": 33357,
+    "wins": 4,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-08",
+    "weeks": 4,
+    "premium_net": 13310,
+    "buyback_cost": 7685,
+    "pl": 5625,
+    "cumulative": 38982,
+    "wins": 4,
+    "losses": 0
+   },
+   {
+    "sale_month": "2026-09",
+    "weeks": 5,
+    "premium_net": 16605,
+    "buyback_cost": 22256,
+    "pl": -5651,
+    "cumulative": 33331,
+    "wins": 2,
+    "losses": 3
+   },
+   {
+    "sale_month": "2026-10",
+    "weeks": 4,
+    "premium_net": 17838,
+    "buyback_cost": 16203,
+    "pl": 1635,
+    "cumulative": 34967,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-11",
+    "weeks": 4,
+    "premium_net": 18758,
+    "buyback_cost": 34292,
+    "pl": -15534,
+    "cumulative": 19433,
+    "wins": 3,
+    "losses": 1
+   },
+   {
+    "sale_month": "2026-12",
+    "weeks": 2,
+    "premium_net": 8229,
+    "buyback_cost": 2937,
+    "pl": 5292,
+    "cumulative": 24725,
+    "wins": 2,
+    "losses": 0
+   }
+  ]
+ }
+}
