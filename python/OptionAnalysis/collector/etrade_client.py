@@ -133,6 +133,21 @@ def _requests():
     return requests
 
 
+def _error_summary(resp):
+    """Short, secret-free description of an E*TRADE error response (HTML Tomcat page or oauth_problem)."""
+    import re
+    text = resp.text or ''
+    m = re.search(r'oauth_problem=([^&\s<]+)', text)
+    if m:
+        return f"oauth_problem={m.group(1)}"
+    body = re.sub(r'<style.*?</style>', '', text, flags=re.S)
+    body = ' '.join(re.sub(r'<[^>]+>', ' ', body).split())
+    m = re.search(r'Message\s+(.*?)\s+Description', body)
+    msg = m.group(1) if m else body[:160]
+    msg = re.sub(r'Token \S+', 'Token <masked>', msg)
+    return msg or '(empty body)'
+
+
 class OAuthSession:
     def __init__(self, env, timeout=30):
         if env not in DATA_HOSTS:
@@ -184,7 +199,7 @@ class OAuthSession:
         r = self._get(f"{OAUTH_BASE}/request_token", extra_oauth={'oauth_callback': 'oob'})
         d = self._form(r)
         if r.status_code != 200 or 'oauth_token' not in d:
-            raise ETradeError(f"request_token failed: HTTP {r.status_code} {r.text[:200]!r}")
+            raise ETradeError(f"request_token failed: HTTP {r.status_code}; {_error_summary(r)}")
         return d['oauth_token'], d['oauth_token_secret']
 
     def authorize_url(self, request_token):
@@ -195,7 +210,7 @@ class OAuthSession:
                       extra_oauth={'oauth_verifier': verifier.strip()})
         d = self._form(r)
         if r.status_code != 200 or 'oauth_token' not in d:
-            raise ETradeError(f"access_token failed: HTTP {r.status_code} {r.text[:200]!r}")
+            raise ETradeError(f"access_token failed: HTTP {r.status_code}; {_error_summary(r)}")
         return d['oauth_token'], d['oauth_token_secret']
 
     def renew(self):
@@ -257,8 +272,21 @@ def complete_authorization(env, verifier):
     rt = load_token(env, 'request')
     if not rt:
         raise ETradeError(f"no pending {env} request token; run `authorize --env {env}` first")
+    age_min = None
+    try:
+        created = dt.datetime.strptime(rt['created_utc'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc)
+        age_min = (dt.datetime.now(dt.timezone.utc) - created).total_seconds() / 60
+    except (KeyError, ValueError):
+        pass
     s = OAuthSession(env)
-    tok, sec = s.access_token(rt['token'], rt['secret'], verifier)
+    try:
+        tok, sec = s.access_token(rt['token'], rt['secret'], verifier)
+    except ETradeError as e:
+        extra = f" The stored request token was created {age_min:.1f} min ago" if age_min is not None else ""
+        if age_min is not None and age_min > 5:
+            extra += " (E*TRADE request tokens are valid for only 5 minutes)"
+        extra += ". Only the FIRST verification code from a sign-in is valid, and each request token works once. Start again: chain_collector.py authorize --env " + env
+        raise ETradeError(str(e) + extra)
     save_token(env, 'access', {'token': tok, 'secret': sec,
                                'date_et': dt.datetime.now(ET).date().isoformat(),
                                'obtained_utc': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})
