@@ -422,3 +422,46 @@ python option_analysis.py --current-strike 360 --current-expiry 2026-12-11 \
 ```
 
 The buyback cost is 187% of the premium, above the 180% stop level, but the trend doesn't confirm it (momentum 32, Fear; price below the 5-day SMA), so the status is **WATCH**, not STOP. This is exactly the early-spike case: the level alone doesn't trigger a buyback. With the momentum score patched to 72 (Greed) in a test, the same position reports **STOP**. Even then, all three alternatives leave the combined position in profit: +$4,750 buying back, a +$2.23/share net credit rolling to the Dec 18 $365, and +$8,000 if the shares are called away.
+
+## Hourly option-chain collector (`collector/chain_collector.py`)
+
+Snapshots option chains during US regular hours so later analysis can use intraday history instead of only live quotes.
+
+- **Tickers:** the scan default list, `TSLA PLTR COIN MSTR HOOD NVDA AMD AVGO META AMZN GOOGL SPCX`. Override with `--tickers NVDA AMD`.
+- **Per run and ticker:** spot, the **next 2 weekly expirations** (Friday, or the actual expiry when Friday is a holiday, e.g. a Thursday), and **all calls and puts** with strikes within **±20% of spot** (`--window`).
+- **Columns:** `snapshot_utc, snapshot_et, ticker, spot, expiry, right, strike, contract_symbol, bid, ask, mid, last, last_trade_utc, last_trade_et, volume, open_interest, iv`.
+- **Storage:** appends to `data/chains/<YYYY-MM-DD>/<TICKER>.csv` (date = snapshot date in ET). Log: `data/chains/collector.log` (rotating, 2 MB × 3). `data/` is git-ignored.
+- **Market calendar:** skips weekends and NYSE full-day holidays (list for 2026–2028 in the script). With `--scheduled` (used by launchd) it also skips outside 9:30–16:00 ET, or 9:30–13:00 ET on early-close days. `--force` collects anyway (tests).
+- **Politeness:** 0.6–0.9 s delay between Yahoo requests (`--delay`); retries with exponential backoff on HTTP 429/5xx; refreshes the cookie/crumb on 401. A run over 12 tickers (36 requests) takes about 30 s.
+- **Exit code:** 0 = ok or skipped, 1 = source unavailable, 2 = some tickers failed (others are still written).
+
+```zsh
+.venv/bin/python collector/chain_collector.py                 # one manual run, default tickers
+.venv/bin/python collector/chain_collector.py --tickers TSLA  # subset
+.venv/bin/python collector/chain_collector.py --source etrade # stub, not implemented yet
+```
+
+### Data sources (pluggable)
+
+| Source | Status |
+| --- | --- |
+| `yahoo` (default) | Implemented. Reuses the cookie/crumb and v7 options code in `option_analysis.py`. |
+| `etrade` | Stub. Reads `ETRADE_CONSUMER_KEY` and `ETRADE_CONSUMER_SECRET` from environment variables only (never from files). TODO: OAuth 1.0a (request token → user authorization → access token → renew; tokens expire at midnight ET), then `/v1/market/optionexpiredate`, `/v1/market/quote`, `/v1/market/optionchains` mapped to the CSV columns. |
+
+### Schedule (launchd LaunchAgent)
+
+Template: `collector/launchd/com.razrman.optionchains.plist`, installed at `~/Library/LaunchAgents/com.razrman.optionchains.plist`. launchd uses the Mac's local time, which is Pacific (`America/Los_Angeles`); Pacific and Eastern change DST on the same dates, so ET is always PT + 3 h.
+
+| ET | 9:45 | 10:30 | 11:30 | 12:30 | 13:30 | 14:30 | 15:30 | 15:55 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PT (plist) | 6:45 | 7:30 | 8:30 | 9:30 | 10:30 | 11:30 | 12:30 | 12:55 |
+
+Monday–Friday (40 calendar entries). `RunAtLoad` is false. launchd stdout/stderr go to `data/chains/launchd.out.log` / `launchd.err.log`.
+
+```zsh
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.razrman.optionchains.plist   # load
+launchctl print gui/$(id -u)/com.razrman.optionchains                                    # status
+launchctl bootout gui/$(id -u)/com.razrman.optionchains                                  # unload
+```
+
+A LaunchAgent runs only while John is logged in. If the Mac is asleep at a scheduled time, launchd runs the missed job once on wake.
