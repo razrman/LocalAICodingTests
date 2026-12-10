@@ -131,11 +131,11 @@ def fg_score(daily, d, spot, iv):
     return score, {k: (sc, raw) for k, sc, raw in comps}, len(prior)
 
 
-def build(Q=None):
-    daily = yahoo_daily(os.path.join(ROOT, "reports", "fg", "yahoo_tsla_daily_2y.json"))
+def build(Q=None, daily_path=None, spots_path=None):
+    daily = yahoo_daily(daily_path or os.path.join(ROOT, "reports", "fg", "yahoo_tsla_daily_2y.json"))
     if Q is None:
         Q = th.Quotes(os.path.join(ROOT, "reports", "cbbo_10et", "quotes_1000et.csv"))
-    spots = th.load_spots(os.path.join(ROOT, "reports", "cbbo_10et", "yahoo_hourly_spots.csv"))
+    spots = th.load_spots(spots_path or os.path.join(ROOT, "reports", "cbbo_10et", "yahoo_hourly_spots.csv"))
     rows = []
     for wd, dname in ((2, "Wednesday"), (3, "Thursday")):
         for d in th.sale_days(Q.days, wd):
