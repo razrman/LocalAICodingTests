@@ -285,7 +285,9 @@ def complete_authorization(env, verifier):
         extra = f" The stored request token was created {age_min:.1f} min ago" if age_min is not None else ""
         if age_min is not None and age_min > 5:
             extra += " (E*TRADE request tokens are valid for only 5 minutes)"
-        extra += ". Only the FIRST verification code from a sign-in is valid, and each request token works once. Start again: chain_collector.py authorize --env " + env
+        extra += (". Use the verification code shown on the page after you click Accept (not the 6-digit sign-in "
+                  "security code); only the first one is valid, and each request token works once. Start again: "
+                  "chain_collector.py authorize --env " + env)
         raise ETradeError(str(e) + extra)
     save_token(env, 'access', {'token': tok, 'secret': sec,
                                'date_et': dt.datetime.now(ET).date().isoformat(),

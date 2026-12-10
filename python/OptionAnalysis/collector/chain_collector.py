@@ -390,11 +390,13 @@ def authorize_main(argv):
     try:
         if a.verifier is None and sys.stdin.isatty():
             url = ec.begin_authorization(a.env)
-            print(f"Open this URL, sign in to E*TRADE and accept:\n{url}")
+            print(f"Open this URL, sign in to E*TRADE, click Accept, and enter the verification code shown on that "
+                  f"page (not the 6-digit sign-in security code):\n{url}")
             a.verifier = input("Verifier code: ").strip()
         elif a.verifier is None:
             url = ec.begin_authorization(a.env)
-            print(f"E*TRADE {a.env} authorize URL (open it, sign in, accept, copy the verifier code):\n{url}")
+            print(f"E*TRADE {a.env} authorize URL (open it, sign in, click Accept, then copy the verification code "
+                  f"shown on that page; it is NOT the 6-digit sign-in security code texted/emailed by E*TRADE):\n{url}")
             print(f"Then run: chain_collector.py authorize --env {a.env} --verifier CODE")
             return 0
         ec.complete_authorization(a.env, a.verifier)

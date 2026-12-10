@@ -456,7 +456,7 @@ CSV columns added for multi-source data: `source` (`yahoo` / `etrade`) and `quot
 
 ```zsh
 .venv/bin/python collector/chain_collector.py authorize --env prod      # prints the authorize URL (request token is valid 5 minutes)
-# open the URL, sign in to E*TRADE, accept, copy the verification code, then:
+# open the URL, sign in, click Accept, copy the verification code shown on that page (NOT the 6-digit sign-in security code), then:
 .venv/bin/python collector/chain_collector.py authorize --env prod --verifier CODE
 .venv/bin/python collector/chain_collector.py status --env prod         # credential/token status, no secrets
 .venv/bin/python collector/chain_collector.py --source etrade --env sandbox --force --tickers TSLA
