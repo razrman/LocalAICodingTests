@@ -188,16 +188,25 @@ class YahooSpots:
             o, c = (q.get('open') or [None] * len(ts))[i], (q.get('close') or [None] * len(ts))[i]
             if o is not None and c is not None:
                 bars.append((dt.datetime.fromtimestamp(t, UTC), float(o), float(c)))
+        if bars and bars[0][0].date() > start:      # 1h bars do not cover the whole range: ignore them
+            bars = []
         self.hourly[ticker] = bars
 
     def spot_at(self, ticker, t_utc, start, end):
-        """Linear between a 1h bar's open and close; falls back to the prior close."""
-        self.load_hourly(ticker, start, end)
+        """Linear between a 1h bar's open and close; falls back to the daily close of that day, then the prior close."""
+        try:
+            self.load_hourly(ticker, start, end)
+        except Exception:  # noqa: BLE001  (Yahoo 1h history only reaches back ~730 days; use daily)
+            self.hourly[ticker] = []
         for s, o, c in self.hourly[ticker]:
             length = min(60.0, max(1.0, (et_to_utc(s.astimezone(ET).date(), 16, 0) - s).total_seconds() / 60))
             if s <= t_utc < s + dt.timedelta(minutes=60):
                 f = min(1.0, (t_utc - s).total_seconds() / 60 / length)
                 return round(o + (c - o) * f, 4)
+        self.load_daily(ticker, start, end)
+        d = t_utc.astimezone(ET).date()
+        if d in self.daily[ticker]:
+            return round(self.daily[ticker][d], 4)          # that day's close
         return None
 
 
@@ -414,15 +423,61 @@ def read_raw(path):
     return db.DBNStore.from_file(path).to_df(price_type='float', pretty_ts=True, map_symbols=True)
 
 
-def fetch_raw(client, ch, schema):
+def _scan_raw_files(ticker, schema, ext):
+    d = os.path.join(DB_DIR, 'raw', schema)
+    out = []
+    if not os.path.isdir(d):
+        return out
+    for name in sorted(os.listdir(d)):
+        if not name.startswith(ticker + '_') or not name.endswith('_0' + ext):
+            continue
+        try:
+            a, b = name[len(ticker) + 1:-len('_0' + ext)].split('_')
+            out.append((dt.date.fromisoformat(a), dt.date.fromisoformat(b), os.path.join(d, name)))
+        except ValueError:
+            continue
+    return out
+
+
+def cached_parts(ch, schema, ext):
+    """Raw files already on disk (paid for) whose date range covers the chunk's session: exact chunk file
+    first, otherwise smaller cached files that tile [first day, last day]. Returns list of paths or None."""
+    exact = raw_path(ch.ticker, schema, ch.days, 0).replace('.dbn.zst', ext)
+    files = _scan_raw_files(ch.ticker, schema, ext)
+    if os.path.exists(exact):
+        return [exact]
+    first, last = ch.days[0], ch.days[-1]
+    inside = sorted((a, b, p) for a, b, p in files if a >= first and b <= last and p != exact)
+    # tile the trading days of the chunk (a cached file covers the trading days within its date range)
+    covered = set()
+    used = []
+    for a, b, p in inside:
+        days = {d for d in ch.days if a <= d <= b}
+        if days - covered:
+            used.append(p)
+            covered |= days
+    return used if covered == set(ch.days) else None
+
+
+def fetch_raw(client, ch, schema, allow_download=True):
     import pandas as pd
     frames = []
     ext = '.pkl' if getattr(client, 'is_fake', False) else '.dbn.zst'
+    cached = cached_parts(ch, schema, ext)
+    if cached is not None:
+        for p in cached:
+            frames.append(read_raw(p))
+        return pd.concat(frames) if len(frames) > 1 else frames[0]
+    if not allow_download:
+        return None
     for req, part in ch.requests(schema):
         path = raw_path(ch.ticker, schema, ch.days, part).replace('.dbn.zst', ext)
-        if not os.path.exists(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            retry(lambda: client.timeseries.get_range(dataset=DATASET, stype_out='instrument_id', path=path, **req))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + '.part'
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        retry(lambda: client.timeseries.get_range(dataset=DATASET, stype_out='instrument_id', path=tmp, **req))
+        os.replace(tmp, path)          # only a complete download becomes a cache file
         frames.append(read_raw(path))
     return pd.concat(frames) if frames else None
 
@@ -561,9 +616,23 @@ def run_pull(client, a, spots, start, end, tickers):
         return 2
     if a.estimate_only:
         return 0
-    log(f"\nEstimate ${grand:.4f} <= --max-cost ${a.max_cost:.2f}; downloading ...")
+    # what is already cached (paid for earlier) is not bought again
+    ext = '.pkl' if getattr(client, 'is_fake', False) else '.dbn.zst'
+    todo = [ch for ch in chunks if any(cached_parts(ch, s_, ext) is None for s_ in schemas)]
+    cached_cost = sum(ch.quotes[s_]['cost'] for ch in chunks if ch not in todo for s_ in schemas)
+    new_cost = sum(ch.quotes[s_]['cost'] for ch in todo for s_ in schemas)
+    log(f"\nCache: {len(chunks) - len(todo)} of {len(chunks)} chunks already downloaded (~${cached_cost:.4f} already paid); "
+        f"{len(todo)} to download (~${new_cost:.4f}).")
+    if ledger['defs'] + new_cost > a.max_cost:
+        log(f"REFUSING to download: remaining cost ${ledger['defs'] + new_cost:.4f} > --max-cost ${a.max_cost:.2f}.")
+        return 2
+    log(f"Estimate ${grand:.4f} <= --max-cost ${a.max_cost:.2f}; downloading ...")
     summary = {}
+    done = 0
     for ch in chunks:
+        done += 1
+        log(f"  [{done}/{len(chunks)}] {ch.ticker} {ch.days[0]}..{ch.days[-1]}: {len(ch.symbols)} contracts "
+            f"({'cached' if ch not in todo else 'download'})")
         if 'cbbo-1m' in schemas:
             df = fetch_raw(client, ch, 'cbbo-1m')
             for day, rows in cbbo_rows(df, ch, spots, start, end).items():
