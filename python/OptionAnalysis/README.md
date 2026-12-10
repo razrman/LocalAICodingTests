@@ -527,3 +527,7 @@ Assignment version of the Thursday / Wednesday 10:00 ET hold-to-expiry runs: an 
 ### Wednesday breakeven buyback (`backtest/wednesday_breakeven_buyback.py`)
 
 On the Wednesday of expiry week, if TSLA spot >= strike + premium received, buy the expiring call back at the ask (10:00 ET; sensitivity 15:55). Spot is put-call parity from the cached option quotes at that minute. Outputs `reports/wed_breakeven_*` (git-ignored).
+
+### Strike distance: 104% and sweep (`backtest/strike_distance_sweep.py`)
+
+John: "How about trying 104%". Plain 10:00 ET hold-to-expiry rule (5 contracts, 1,000 shares, no stops, no buybacks), strike = first listed strike at or above X% of spot passing the quote-quality check, Wednesday and Thursday sales, X in 103, 104, 105, 106, 107, 108, 110. Reuses `thursday_1000_hold.run` (by setting `th.OTM`) and `assignment_account` (account vs buy-and-hold, Monday-open rebuy). Cached data only. Outputs: `reports/strike_sweep_trades.csv`, `reports/strike_sweep_summary.json`.
