@@ -515,3 +515,11 @@ Replays the weekly covered-call rules on the cached Databento snapshots (`data/c
 ### Momentum filter study (`backtest/momentum_filter_study.py`)
 
 Diagnoses which weeks were sold or skipped (momentum signals at the Wednesday 10:30 sale point: 3/5/10-day return, price vs 10/20-day MA, RSI14, prior-week gain, realized vol; Yahoo daily closes cached in `reports/`), then re-runs the strategy with "uptrend -> sit out" filters (`run_strategy(..., skip=fn)`) on both the stop+roll and hold-only bases, with an H1/H2 fit-and-test. Long-call trades are excluded from all labels and P&L. Outputs `reports/momentum_*.csv|md|json` and `long_call_trades.csv` (git-ignored).
+
+### Thursday / Wednesday 10:00 ET hold-to-expiry (`backtest/thursday_1000_hold.py`)
+
+Sells 5 contracts at the first strike >= 1.05 x spot at 10:00 ET every Thursday (Wednesday variant too) for the next week's expiry and lets the previous call expire (no stops, no rolls). 10:00 quotes are the last cbbo-1m record at or before 10:00 ET from the cached raw files, extracted into `reports/cbbo_10et/quotes_1000et.csv`; the 10:00 spot is Yahoo 1-hour bars interpolated (same method as the snapshot CSVs). Outputs `reports/thu1000_*` (git-ignored).
+
+### Assignment account (`backtest/assignment_account.py`)
+
+Assignment version of the Thursday / Wednesday 10:00 ET hold-to-expiry runs: an ITM call means the 500 covered shares are called away at the strike and bought back at the next session's open (Yahoo open) or at the expiry close. Starts with 1,000 shares and $0 cash and tracks share value, cash and total account value weekly against buy-and-hold (`reports/assignment_weekly_accounts.csv`, `reports/assignment_summary.json`, git-ignored). Daily Yahoo open/close cached in `reports/tsla_daily_ohlc.csv`.
