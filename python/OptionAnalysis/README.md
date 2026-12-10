@@ -462,6 +462,8 @@ CSV columns added for multi-source data: `source` (`yahoo` / `etrade`) and `quot
 .venv/bin/python collector/chain_collector.py --source etrade --env sandbox --force --tickers TSLA
 ```
 
+The OAuth token legs use `requests-oauthlib` (`OAuth1Session`, as in E*TRADE's own Python sample and pyetrade; in `requirements.txt`), with the built-in HMAC-SHA1 signer as a fallback when it isn't installed. The authorize URL carries the request token exactly as E*TRADE returned it (`...&token=<request token>`), not percent-encoded a second time. `authorize` prints a non-secret fingerprint of the request token (first 4 characters and length) when it is created and when it is used.
+
 If the token is missing, expired or rejected, a collection run logs `needs a new authorization`, writes nothing and exits with code **3** (exit codes: 0 ok/skipped, 1 source unavailable, 2 some tickers failed, 3 E*TRADE needs authorization).
 
 **Endpoint mapping.** Spot = `market/quote/{symbol}` `All.lastTrade`. Expirations = `market/optionexpiredate?expiryType=ALL`, then the same "next 2 weekly (Friday, or the actual holiday expiry)" rule as Yahoo. Chain = `market/optionchains` per expiration (`chainType=CALLPUT`, `priceType=ALL`, `includeWeekly=true`), filtered locally to ±20% of spot. IV = `OptionGreeks.iv`; contract symbol = `osiKey` without the padding dashes.

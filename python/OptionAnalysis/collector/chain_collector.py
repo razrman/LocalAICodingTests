@@ -389,18 +389,21 @@ def authorize_main(argv):
     a = p.parse_args(argv)
     try:
         if a.verifier is None and sys.stdin.isatty():
-            url = ec.begin_authorization(a.env)
+            url, fp = ec.begin_authorization(a.env)
+            print(f"Request token {fp} stored (valid 5 minutes).")
             print(f"Open this URL, sign in to E*TRADE, click Accept, and enter the verification code shown on that "
                   f"page (not the 6-digit sign-in security code):\n{url}")
             a.verifier = input("Verifier code: ").strip()
         elif a.verifier is None:
-            url = ec.begin_authorization(a.env)
+            url, fp = ec.begin_authorization(a.env)
+            print(f"Request token {fp} stored in the Keychain (valid 5 minutes).")
             print(f"E*TRADE {a.env} authorize URL (open it, sign in, click Accept, then copy the verification code "
                   f"shown on that page; it is NOT the 6-digit sign-in security code texted/emailed by E*TRADE):\n{url}")
             print(f"Then run: chain_collector.py authorize --env {a.env} --verifier CODE")
             return 0
-        ec.complete_authorization(a.env, a.verifier)
-        print(f"E*TRADE {a.env} access token stored in the Keychain (valid until midnight ET).")
+        fp = ec.complete_authorization(a.env, a.verifier)
+        print(f"E*TRADE {a.env} access token stored in the Keychain (valid until midnight ET); "
+              f"request token used: {fp}.")
         return 0
     except ec.ETradeError as e:
         print(f"ERROR: {e}", file=sys.stderr)

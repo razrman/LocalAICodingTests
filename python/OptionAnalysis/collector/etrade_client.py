@@ -31,6 +31,13 @@ except ImportError:  # Python 3.8
     from backports.zoneinfo import ZoneInfo
 
 ET = ZoneInfo('America/New_York')
+
+try:
+    from requests_oauthlib import OAuth1Session
+    from requests_oauthlib.oauth1_session import TokenRequestDenied
+except ImportError:  # fall back to the built-in signer
+    OAuth1Session = None
+    TokenRequestDenied = Exception
 KEYCHAIN_ACCOUNT = 'optionanalysis'
 OAUTH_BASE = 'https://api.etrade.com/oauth'
 AUTHORIZE_URL = 'https://us.etrade.com/e/t/etws/authorize'
@@ -195,22 +202,48 @@ class OAuthSession:
         return dict(urllib.parse.parse_qsl(resp.text.strip()))
 
     # -- OAuth legs
+    # The token legs use requests-oauthlib's OAuth1Session when it is installed (the approach of E*TRADE's
+    # own Python sample and of pyetrade); the hand-rolled signer is the fallback (e.g. system Python 3.9).
     def request_token(self):
-        r = self._get(f"{OAUTH_BASE}/request_token", extra_oauth={'oauth_callback': 'oob'})
-        d = self._form(r)
-        if r.status_code != 200 or 'oauth_token' not in d:
-            raise ETradeError(f"request_token failed: HTTP {r.status_code}; {_error_summary(r)}")
+        if OAuth1Session is not None:
+            sess = OAuth1Session(self.ck, client_secret=self.cs, callback_uri='oob', signature_type='AUTH_HEADER')
+            try:
+                d = sess.fetch_request_token(f"{OAUTH_BASE}/request_token")
+            except TokenRequestDenied as e:
+                raise ETradeError(f"request_token failed: HTTP {e.status_code}; {_error_summary(e.response)}")
+            except ValueError as e:  # malformed response
+                raise ETradeError(f"request_token failed: {type(e).__name__}")
+        else:
+            r = self._get(f"{OAUTH_BASE}/request_token", extra_oauth={'oauth_callback': 'oob'})
+            d = self._form(r)
+            if r.status_code != 200 or 'oauth_token' not in d:
+                raise ETradeError(f"request_token failed: HTTP {r.status_code}; {_error_summary(r)}")
         return d['oauth_token'], d['oauth_token_secret']
 
     def authorize_url(self, request_token):
-        return f"{AUTHORIZE_URL}?key={_enc(self.ck)}&token={_enc(request_token)}"
+        # Same form as E*TRADE's official sample: authorize_url.format(consumer_key, request_token), i.e. the
+        # request token as returned (decoded once), NOT percent-encoded again. Earlier versions sent
+        # token=%2B...%2F...%3D; E*TRADE then appears to bind the approval to a different token string, and
+        # the access-token leg fails with oauth_problem=token_rejected.
+        return f"{AUTHORIZE_URL}?key={self.ck}&token={request_token}"
 
     def access_token(self, request_token, request_secret, verifier):
-        r = self._get(f"{OAUTH_BASE}/access_token", token=request_token, token_secret=request_secret,
-                      extra_oauth={'oauth_verifier': verifier.strip()})
-        d = self._form(r)
-        if r.status_code != 200 or 'oauth_token' not in d:
-            raise ETradeError(f"access_token failed: HTTP {r.status_code}; {_error_summary(r)}")
+        if OAuth1Session is not None:
+            sess = OAuth1Session(self.ck, client_secret=self.cs, resource_owner_key=request_token,
+                                 resource_owner_secret=request_secret, verifier=verifier.strip(),
+                                 signature_type='AUTH_HEADER')
+            try:
+                d = sess.fetch_access_token(f"{OAUTH_BASE}/access_token")
+            except TokenRequestDenied as e:
+                raise ETradeError(f"access_token failed: HTTP {e.status_code}; {_error_summary(e.response)}")
+            except ValueError as e:
+                raise ETradeError(f"access_token failed: {type(e).__name__}")
+        else:
+            r = self._get(f"{OAUTH_BASE}/access_token", token=request_token, token_secret=request_secret,
+                          extra_oauth={'oauth_verifier': verifier.strip()})
+            d = self._form(r)
+            if r.status_code != 200 or 'oauth_token' not in d:
+                raise ETradeError(f"access_token failed: HTTP {r.status_code}; {_error_summary(r)}")
         return d['oauth_token'], d['oauth_token_secret']
 
     def renew(self):
@@ -258,13 +291,19 @@ class OAuthSession:
 
 # ---------------------------------------------------------------- authorize flow
 
+def token_fingerprint(tok):
+    """Non-secret fingerprint for logs: first 4 chars + length (request tokens also appear in the authorize URL)."""
+    return f"{tok[:4]}...({len(tok)})" if tok else "none"
+
+
 def begin_authorization(env):
     """Get a request token, persist it in the Keychain, return the authorize URL."""
     s = OAuthSession(env)
     tok, sec = s.request_token()
     save_token(env, 'request', {'token': tok, 'secret': sec,
                                 'created_utc': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})
-    return s.authorize_url(tok)
+    url = s.authorize_url(tok)
+    return url, token_fingerprint(tok)
 
 
 def complete_authorization(env, verifier):
@@ -282,7 +321,8 @@ def complete_authorization(env, verifier):
     try:
         tok, sec = s.access_token(rt['token'], rt['secret'], verifier)
     except ETradeError as e:
-        extra = f" The stored request token was created {age_min:.1f} min ago" if age_min is not None else ""
+        extra = f" Stored request token {token_fingerprint(rt.get('token'))}"
+        extra += f", created {age_min:.1f} min ago" if age_min is not None else ""
         if age_min is not None and age_min > 5:
             extra += " (E*TRADE request tokens are valid for only 5 minutes)"
         extra += (". Use the verification code shown on the page after you click Accept (not the 6-digit sign-in "
@@ -293,6 +333,7 @@ def complete_authorization(env, verifier):
                                'date_et': dt.datetime.now(ET).date().isoformat(),
                                'obtained_utc': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')})
     kc_delete(_tok_service(env, 'request'))
+    return token_fingerprint(rt.get('token'))
 
 
 def auth_status(env):
