@@ -1,0 +1,4254 @@
+{
+ "bid": {
+  "baseline_check": {
+   "rows_mine": 105,
+   "rows_file": 105,
+   "matched_rows": 105,
+   "max_abs_diff_per_row": 0.0,
+   "sum_diff": 0.0
+  },
+  "baseline": {
+   "2024": {
+    "chains": 2,
+    "net": 10018,
+    "won": 2,
+    "lost": 0,
+    "avg_win": 5009,
+    "avg_loss": 0,
+    "worst": 3822,
+    "max_drawdown": 0,
+    "max_dd_at": "start",
+    "max_dd_peak_at": "start"
+   },
+   "2025": {
+    "chains": 52,
+    "net": 29399,
+    "won": 41,
+    "lost": 11,
+    "avg_win": 3910,
+    "avg_loss": -11899,
+    "worst": -29657,
+    "max_drawdown": 60471,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-17"
+   },
+   "2026": {
+    "chains": 51,
+    "net": 43249,
+    "won": 43,
+    "lost": 8,
+    "avg_win": 2548,
+    "avg_loss": -8287,
+    "worst": -15907,
+    "max_drawdown": 27142,
+    "max_dd_at": "2026-05-15",
+    "max_dd_peak_at": "2026-04-10"
+   },
+   "2025_2026": {
+    "chains": 103,
+    "net": 72649,
+    "won": 84,
+    "lost": 19,
+    "avg_win": 3212,
+    "avg_loss": -10378,
+    "worst": -29657,
+    "max_drawdown": 60471,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-17"
+   },
+   "all": {
+    "chains": 105,
+    "net": 82667,
+    "won": 86,
+    "lost": 19,
+    "avg_win": 3254,
+    "avg_loss": -10378,
+    "worst": -29657,
+    "max_drawdown": 60471,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-17"
+   }
+  },
+  "roll": {
+   "2024": {
+    "chains": 2,
+    "net": 10018,
+    "won": 2,
+    "lost": 0,
+    "avg_win": 5009,
+    "avg_loss": 0,
+    "worst": 3822,
+    "max_drawdown": 0,
+    "max_dd_at": "start",
+    "max_dd_peak_at": "start"
+   },
+   "2025": {
+    "chains": 40,
+    "net": 29261,
+    "won": 35,
+    "lost": 5,
+    "avg_win": 4109,
+    "avg_loss": -22913,
+    "worst": -36984,
+    "max_drawdown": 69678,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-04"
+   },
+   "2026": {
+    "chains": 42,
+    "net": 82333,
+    "won": 40,
+    "lost": 2,
+    "avg_win": 2846,
+    "avg_loss": -15758,
+    "worst": -16520,
+    "max_drawdown": 16520,
+    "max_dd_at": "2026-08-21",
+    "max_dd_peak_at": "2026-07-31"
+   },
+   "2025_2026": {
+    "chains": 82,
+    "net": 111594,
+    "won": 75,
+    "lost": 7,
+    "avg_win": 3436,
+    "avg_loss": -20869,
+    "worst": -36984,
+    "max_drawdown": 69678,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-04"
+   },
+   "all": {
+    "chains": 84,
+    "net": 121612,
+    "won": 77,
+    "lost": 7,
+    "avg_win": 3477,
+    "avg_loss": -20869,
+    "worst": -36984,
+    "max_drawdown": 69678,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-04"
+   }
+  },
+  "baseline_monthly_by_end": {
+   "2024-12": {
+    "chains": 2,
+    "pl": 10018
+   },
+   "2025-01": {
+    "chains": 5,
+    "pl": 19754
+   },
+   "2025-02": {
+    "chains": 4,
+    "pl": 17961
+   },
+   "2025-03": {
+    "chains": 4,
+    "pl": 5408
+   },
+   "2025-04": {
+    "chains": 4,
+    "pl": 4530
+   },
+   "2025-05": {
+    "chains": 5,
+    "pl": -31027
+   },
+   "2025-06": {
+    "chains": 4,
+    "pl": 14861
+   },
+   "2025-07": {
+    "chains": 4,
+    "pl": 3033
+   },
+   "2025-08": {
+    "chains": 5,
+    "pl": 11080
+   },
+   "2025-09": {
+    "chains": 4,
+    "pl": -48993
+   },
+   "2025-10": {
+    "chains": 5,
+    "pl": 24808
+   },
+   "2025-11": {
+    "chains": 4,
+    "pl": 13583
+   },
+   "2025-12": {
+    "chains": 4,
+    "pl": -5599
+   },
+   "2026-01": {
+    "chains": 5,
+    "pl": 12308
+   },
+   "2026-02": {
+    "chains": 4,
+    "pl": 12711
+   },
+   "2026-03": {
+    "chains": 4,
+    "pl": 9037
+   },
+   "2026-04": {
+    "chains": 4,
+    "pl": -6907
+   },
+   "2026-05": {
+    "chains": 5,
+    "pl": -17327
+   },
+   "2026-06": {
+    "chains": 4,
+    "pl": 11411
+   },
+   "2026-07": {
+    "chains": 5,
+    "pl": 15983
+   },
+   "2026-08": {
+    "chains": 4,
+    "pl": -8413
+   },
+   "2026-09": {
+    "chains": 4,
+    "pl": 8542
+   },
+   "2026-10": {
+    "chains": 5,
+    "pl": 5445
+   },
+   "2026-11": {
+    "chains": 4,
+    "pl": 9037
+   },
+   "2026-12": {
+    "chains": 3,
+    "pl": -8577
+   }
+  },
+  "roll_monthly_by_end": {
+   "2024-12": {
+    "chains": 2,
+    "pl": 10018
+   },
+   "2025-01": {
+    "chains": 4,
+    "pl": 21754
+   },
+   "2025-02": {
+    "chains": 4,
+    "pl": 17961
+   },
+   "2025-03": {
+    "chains": 3,
+    "pl": 13940
+   },
+   "2025-04": {
+    "chains": 2,
+    "pl": 7636
+   },
+   "2025-05": {
+    "chains": 5,
+    "pl": -40180
+   },
+   "2025-06": {
+    "chains": 4,
+    "pl": 14861
+   },
+   "2025-07": {
+    "chains": 3,
+    "pl": 10340
+   },
+   "2025-08": {
+    "chains": 4,
+    "pl": 10120
+   },
+   "2025-09": {
+    "chains": 3,
+    "pl": -64819
+   },
+   "2025-10": {
+    "chains": 5,
+    "pl": 24808
+   },
+   "2025-11": {
+    "chains": 3,
+    "pl": 12840
+   },
+   "2026-01": {
+    "chains": 5,
+    "pl": 18621
+   },
+   "2026-02": {
+    "chains": 4,
+    "pl": 12711
+   },
+   "2026-03": {
+    "chains": 4,
+    "pl": 9037
+   },
+   "2026-04": {
+    "chains": 3,
+    "pl": 5990
+   },
+   "2026-05": {
+    "chains": 2,
+    "pl": -13198
+   },
+   "2026-06": {
+    "chains": 4,
+    "pl": 11741
+   },
+   "2026-07": {
+    "chains": 5,
+    "pl": 15983
+   },
+   "2026-08": {
+    "chains": 1,
+    "pl": -16520
+   },
+   "2026-09": {
+    "chains": 4,
+    "pl": 10716
+   },
+   "2026-10": {
+    "chains": 4,
+    "pl": 11645
+   },
+   "2026-11": {
+    "chains": 4,
+    "pl": 9037
+   },
+   "2026-12": {
+    "chains": 2,
+    "pl": 6571
+   }
+  },
+  "baseline_monthly_cash": {
+   "2024-12": 22136,
+   "2025-01": 15183,
+   "2025-02": 14836,
+   "2025-03": 5108,
+   "2025-04": 6076,
+   "2025-05": -32724,
+   "2025-06": 14886,
+   "2025-07": 5505,
+   "2025-08": 6433,
+   "2025-09": -46044,
+   "2025-10": 25233,
+   "2025-11": 10733,
+   "2025-12": -3402,
+   "2026-01": 12536,
+   "2026-02": 10011,
+   "2026-03": 8637,
+   "2026-04": -2210,
+   "2026-05": -20474,
+   "2026-06": 10536,
+   "2026-07": 15958,
+   "2026-08": -8063,
+   "2026-09": 10253,
+   "2026-10": 2583,
+   "2026-11": 11511,
+   "2026-12": -12573
+  },
+  "roll_monthly_cash": {
+   "2024-12": 22136,
+   "2025-01": 17183,
+   "2025-02": 14836,
+   "2025-03": 17154,
+   "2025-04": 12597,
+   "2025-05": -48806,
+   "2025-06": 14886,
+   "2025-07": 11208,
+   "2025-08": 7077,
+   "2025-09": -61869,
+   "2025-10": 25233,
+   "2025-11": 13655,
+   "2025-12": 4845,
+   "2026-01": 12536,
+   "2026-02": 10011,
+   "2026-03": 8637,
+   "2026-04": 8513,
+   "2026-05": -10895,
+   "2026-06": 7590,
+   "2026-07": 15958,
+   "2026-08": -12594,
+   "2026-09": 8852,
+   "2026-10": 8783,
+   "2026-11": 11511,
+   "2026-12": 2574
+  },
+  "roll_counts": {
+   "chains": 84,
+   "rolls": 34,
+   "chains_with_roll": 16,
+   "rolls_1wk": 34,
+   "rolls_2wk": 0,
+   "max_rolls_in_chain": 5,
+   "chains_ending_in_loss": 7,
+   "baseline_losing_trades": 19,
+   "closed_without_roll": 7,
+   "open_at_end": 2,
+   "wide_quote_rolls": 0
+  },
+  "longest_chain": {
+   "chain": 43,
+   "sale_day": "2025-11-19",
+   "end": "2026-01-02",
+   "weeks": 6.3,
+   "rolls": 5,
+   "net": 6087,
+   "status": "expired-after-roll"
+  },
+  "most_rolls_chain": {
+   "chain": 43,
+   "sale_day": "2025-11-19",
+   "end": "2026-01-02",
+   "rolls": 5,
+   "weeks": 6.3,
+   "net": 6087,
+   "status": "expired-after-roll"
+  },
+  "worst_chains": [
+   {
+    "chain": 33,
+    "sale_day": "2025-09-03",
+    "strike0": 350.0,
+    "end": "2025-09-19",
+    "rolls": 1,
+    "net": -36984,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2025-09-19: 1wk: no strike >= 350 with credit >= 0 (63 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 34,
+    "sale_day": "2025-09-10",
+    "strike0": 365.0,
+    "end": "2025-09-19",
+    "rolls": 0,
+    "net": -29657,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2025-09-19: 1wk: no strike >= 365 with credit >= 0 (57 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 18,
+    "sale_day": "2025-05-07",
+    "strike0": 290.0,
+    "end": "2025-05-16",
+    "rolls": 0,
+    "net": -27507,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2025-05-16: 1wk: no strike >= 290 with credit >= 0 (37 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 70,
+    "sale_day": "2026-07-29",
+    "strike0": 320.0,
+    "end": "2026-08-21",
+    "rolls": 2,
+    "net": -16520,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2026-08-21: 1wk: no strike >= 325 with credit >= 0 (27 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 60,
+    "sale_day": "2026-04-29",
+    "strike0": 390.0,
+    "end": "2026-05-22",
+    "rolls": 2,
+    "net": -14996,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2026-05-22: 1wk: no strike >= 390 with credit >= 0 (47 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 16,
+    "sale_day": "2025-04-09",
+    "strike0": 237.5,
+    "end": "2025-05-09",
+    "rolls": 3,
+    "net": -11202,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2025-05-09: 1wk: no strike >= 262.5 with credit >= 0 (33 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 17,
+    "sale_day": "2025-04-16",
+    "strike0": 260.0,
+    "end": "2025-05-02",
+    "rolls": 1,
+    "net": -9214,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2025-05-02: 1wk: no strike >= 260 with credit >= 0 (37 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 57,
+    "sale_day": "2026-04-01",
+    "strike0": 400.0,
+    "end": "2026-04-10",
+    "rolls": 0,
+    "net": 897,
+    "status": "expired",
+    "notes": []
+   }
+  ],
+  "worst_baseline": [
+   {
+    "sale_day": "2025-09-10",
+    "strike": 365.0,
+    "net": -29657
+   },
+   {
+    "sale_day": "2025-05-07",
+    "strike": 290.0,
+    "net": -27507
+   },
+   {
+    "sale_day": "2025-09-03",
+    "strike": 350.0,
+    "net": -21827
+   },
+   {
+    "sale_day": "2026-04-29",
+    "strike": 390.0,
+    "net": -15907
+   },
+   {
+    "sale_day": "2026-04-08",
+    "strike": 372.5,
+    "net": -12897
+   },
+   {
+    "sale_day": "2026-11-25",
+    "strike": 380.0,
+    "net": -11682
+   },
+   {
+    "sale_day": "2025-04-23",
+    "strike": 265.0,
+    "net": -9632
+   },
+   {
+    "sale_day": "2025-04-16",
+    "strike": 260.0,
+    "net": -8757
+   }
+  ],
+  "trace_bad_weeks": {
+   "2025-05-07": {
+    "sale_day": "2025-05-07",
+    "strike0": 290.0,
+    "expiry0": "2025-05-16",
+    "premium0": 2772,
+    "rolls": [],
+    "end": "2025-05-16",
+    "status": "ITM-closed",
+    "net": -27507,
+    "notes": [
+     "no roll at 2025-05-16: 1wk: no strike >= 290 with credit >= 0 (37 quoted); no 2wk expiry in cache"
+    ],
+    "baseline_net": -27507
+   },
+   "2025-09-03": {
+    "sale_day": "2025-09-03",
+    "strike0": 350.0,
+    "expiry0": "2025-09-12",
+    "premium0": 1452,
+    "rolls": [
+     {
+      "day": "2025-09-12",
+      "old_k": 350.0,
+      "old_ask": 46.55,
+      "spot": 395.94000244140625,
+      "new_exp": "2025-09-19",
+      "new_k": 350.0,
+      "new_bid": 46.7,
+      "net_credit": 67.72
+     }
+    ],
+    "end": "2025-09-19",
+    "status": "ITM-closed",
+    "net": -36984,
+    "notes": [
+     "no roll at 2025-09-19: 1wk: no strike >= 350 with credit >= 0 (63 quoted); no 2wk expiry in cache"
+    ],
+    "baseline_net": -21827
+   },
+   "2025-09-10": {
+    "sale_day": "2025-09-10",
+    "strike0": 365.0,
+    "expiry0": "2025-09-19",
+    "premium0": 1797,
+    "rolls": [],
+    "end": "2025-09-19",
+    "status": "ITM-closed",
+    "net": -29657,
+    "notes": [
+     "no roll at 2025-09-19: 1wk: no strike >= 365 with credit >= 0 (57 quoted); no 2wk expiry in cache"
+    ],
+    "baseline_net": -29657
+   },
+   "2026-04-08": {
+    "sale_day": "2026-04-08",
+    "strike0": 372.5,
+    "expiry0": "2026-04-17",
+    "premium0": 1432,
+    "rolls": [
+     {
+      "day": "2026-04-17",
+      "old_k": 372.5,
+      "old_ask": 28.65,
+      "spot": 400.62,
+      "new_exp": "2026-04-24",
+      "new_k": 375.0,
+      "new_bid": 29.2,
+      "net_credit": 267.97
+     },
+     {
+      "day": "2026-04-24",
+      "old_k": 375.0,
+      "old_ask": 2.89,
+      "spot": 376.3,
+      "new_exp": "2026-05-01",
+      "new_k": 395.0,
+      "new_bid": 3.1,
+      "net_credit": 98.33
+     }
+    ],
+    "end": "2026-05-01",
+    "status": "expired-after-roll",
+    "net": 1798,
+    "notes": [],
+    "baseline_net": -12897
+   },
+   "2026-04-29": {
+    "sale_day": "2026-04-29",
+    "strike0": 390.0,
+    "expiry0": "2026-05-08",
+    "premium0": 2397,
+    "rolls": [
+     {
+      "day": "2026-05-08",
+      "old_k": 390.0,
+      "old_ask": 36.6,
+      "spot": 428.35,
+      "new_exp": "2026-05-15",
+      "new_k": 390.0,
+      "new_bid": 37.1,
+      "net_credit": 242.86
+     },
+     {
+      "day": "2026-05-15",
+      "old_k": 390.0,
+      "old_ask": 33.25,
+      "spot": 422.24,
+      "new_exp": "2026-05-22",
+      "new_k": 390.0,
+      "new_bid": 33.7,
+      "net_credit": 217.9
+     }
+    ],
+    "end": "2026-05-22",
+    "status": "ITM-closed",
+    "net": -14996,
+    "notes": [
+     "no roll at 2026-05-22: 1wk: no strike >= 390 with credit >= 0 (47 quoted); no 2wk expiry in cache"
+    ],
+    "baseline_net": -15907
+   },
+   "2026-11-25": {
+    "sale_day": "2026-11-25",
+    "strike0": 380.0,
+    "expiry0": "2026-12-04",
+    "premium0": 3997,
+    "rolls": [
+     {
+      "day": "2026-12-04",
+      "old_k": 380.0,
+      "old_ask": 31.35,
+      "spot": 410.65,
+      "new_exp": "2026-12-11",
+      "new_k": 380.0,
+      "new_bid": 32.35,
+      "net_credit": 492.92
+     }
+    ],
+    "end": "2026-12-11",
+    "status": "open-mtm",
+    "net": 4309,
+    "notes": [],
+    "baseline_net": -11682
+   },
+   "2025-03-19": {
+    "sale_day": "2025-03-19",
+    "strike0": 242.5,
+    "expiry0": "2025-03-28",
+    "premium0": 2847,
+    "rolls": [
+     {
+      "day": "2025-03-28",
+      "old_k": 242.5,
+      "old_ask": 22.75,
+      "spot": 263.54998779296875,
+      "new_exp": "2025-04-04",
+      "new_k": 245.0,
+      "new_bid": 24.1,
+      "net_credit": 668.04
+     }
+    ],
+    "end": "2025-04-04",
+    "status": "expired-after-roll",
+    "net": 3515,
+    "notes": [],
+    "baseline_net": -8532
+   },
+   "2025-04-16": {
+    "sale_day": "2025-04-16",
+    "strike0": 260.0,
+    "expiry0": "2025-04-25",
+    "premium0": 4622,
+    "rolls": [
+     {
+      "day": "2025-04-25",
+      "old_k": 260.0,
+      "old_ask": 26.75,
+      "spot": 284.95001220703125,
+      "new_exp": "2025-05-02",
+      "new_k": 260.0,
+      "new_bid": 28.05,
+      "net_credit": 642.98
+     }
+    ],
+    "end": "2025-05-02",
+    "status": "ITM-closed",
+    "net": -9214,
+    "notes": [
+     "no roll at 2025-05-02: 1wk: no strike >= 260 with credit >= 0 (37 quoted); no 2wk expiry in cache"
+    ],
+    "baseline_net": -8757
+   },
+   "2025-04-23": null
+  },
+  "skipped": {
+   "n": 21,
+   "premium_forgone": 67744,
+   "baseline_net_of_skipped": 18967,
+   "contracts": 105,
+   "list": [
+    {
+     "sale_day": "2025-01-22",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 8221,
+     "baseline_net": 8221
+    },
+    {
+     "sale_day": "2025-04-02",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4872,
+     "baseline_net": 4872
+    },
+    {
+     "sale_day": "2025-04-23",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2347,
+     "baseline_net": -9632
+    },
+    {
+     "sale_day": "2025-04-30",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3322,
+     "baseline_net": -1632
+    },
+    {
+     "sale_day": "2025-07-23",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4597,
+     "baseline_net": 4597
+    },
+    {
+     "sale_day": "2025-08-20",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2072,
+     "baseline_net": 2072
+    },
+    {
+     "sale_day": "2025-09-17",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4422,
+     "baseline_net": 668
+    },
+    {
+     "sale_day": "2025-12-03",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3222,
+     "baseline_net": 1493
+    },
+    {
+     "sale_day": "2025-12-10",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2897,
+     "baseline_net": -6107
+    },
+    {
+     "sale_day": "2025-12-17",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4222,
+     "baseline_net": 4222
+    },
+    {
+     "sale_day": "2025-12-24",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2197,
+     "baseline_net": 2197
+    },
+    {
+     "sale_day": "2025-12-31",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2347,
+     "baseline_net": 2347
+    },
+    {
+     "sale_day": "2026-04-22",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3972,
+     "baseline_net": 3972
+    },
+    {
+     "sale_day": "2026-05-13",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3197,
+     "baseline_net": 3197
+    },
+    {
+     "sale_day": "2026-05-20",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2922,
+     "baseline_net": -2857
+    },
+    {
+     "sale_day": "2026-06-03",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2947,
+     "baseline_net": 2947
+    },
+    {
+     "sale_day": "2026-08-12",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 1282,
+     "baseline_net": -8397
+    },
+    {
+     "sale_day": "2026-08-19",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 1622,
+     "baseline_net": 1622
+    },
+    {
+     "sale_day": "2026-09-02",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 1402,
+     "baseline_net": 1402
+    },
+    {
+     "sale_day": "2026-10-14",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2922,
+     "baseline_net": 2922
+    },
+    {
+     "sale_day": "2026-12-09",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2747,
+     "baseline_net": 843
+    }
+   ]
+  },
+  "risk": {
+   "rolls_still_itm": 26,
+   "max_still_itm_pct": 0.1313,
+   "max_intrinsic_exposure": 22970.0,
+   "max_old_itm_pct": 0.1313,
+   "deep_itm_gt10pct_after_roll": [
+    {
+     "chain": 33,
+     "day": "2025-09-12",
+     "spot": 395.94000244140625,
+     "new_k": 350.0,
+     "pct": 0.1313,
+     "exposure": 22970.0
+    }
+   ],
+   "open_at_end": [
+    {
+     "chain": 83,
+     "strike": 380.0,
+     "expiry": "2026-12-11",
+     "spot": 349.02,
+     "itm_pct": 0,
+     "rolls": 1
+    },
+    {
+     "chain": 84,
+     "strike": 440.0,
+     "expiry": "2026-12-11",
+     "spot": 349.02,
+     "itm_pct": 0,
+     "rolls": 0
+    }
+   ]
+  },
+  "roll_events": [
+   {
+    "chain": 5,
+    "roll_day": "2025-01-17",
+    "roll_no": 1,
+    "old_strike": 410.0,
+    "old_ask": 19.9,
+    "spot_close": 426.5,
+    "old_itm_pct": 0.0402,
+    "new_expiry": "2025-01-24",
+    "new_strike": 417.5,
+    "new_bid": 20.45,
+    "new_ask": 20.8,
+    "credit_per_sh": 0.55,
+    "weeks": 1,
+    "net_credit_after_fees": 268.09,
+    "still_itm": true,
+    "still_itm_pct": 0.0216,
+    "intrinsic_exposure": 4500.0,
+    "wide": false
+   },
+   {
+    "chain": 14,
+    "roll_day": "2025-03-28",
+    "roll_no": 1,
+    "old_strike": 242.5,
+    "old_ask": 22.75,
+    "spot_close": 263.54998779296875,
+    "old_itm_pct": 0.0868,
+    "new_expiry": "2025-04-04",
+    "new_strike": 245.0,
+    "new_bid": 24.1,
+    "new_ask": 24.35,
+    "credit_per_sh": 1.35,
+    "weeks": 1,
+    "net_credit_after_fees": 668.04,
+    "still_itm": true,
+    "still_itm_pct": 0.0757,
+    "intrinsic_exposure": 9275.0,
+    "wide": false
+   },
+   {
+    "chain": 16,
+    "roll_day": "2025-04-17",
+    "roll_no": 1,
+    "old_strike": 237.5,
+    "old_ask": 4.5,
+    "spot_close": 241.3699951171875,
+    "old_itm_pct": 0.0163,
+    "new_expiry": "2025-04-25",
+    "new_strike": 262.5,
+    "new_bid": 4.55,
+    "new_ask": 4.7,
+    "credit_per_sh": 0.05,
+    "weeks": 1,
+    "net_credit_after_fees": 18.31,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 16,
+    "roll_day": "2025-04-25",
+    "roll_no": 2,
+    "old_strike": 262.5,
+    "old_ask": 24.4,
+    "spot_close": 284.95001220703125,
+    "old_itm_pct": 0.0855,
+    "new_expiry": "2025-05-02",
+    "new_strike": 262.5,
+    "new_bid": 25.95,
+    "new_ask": 26.5,
+    "credit_per_sh": 1.55,
+    "weeks": 1,
+    "net_credit_after_fees": 768.01,
+    "still_itm": true,
+    "still_itm_pct": 0.0855,
+    "intrinsic_exposure": 11225.0,
+    "wide": false
+   },
+   {
+    "chain": 17,
+    "roll_day": "2025-04-25",
+    "roll_no": 1,
+    "old_strike": 260.0,
+    "old_ask": 26.75,
+    "spot_close": 284.95001220703125,
+    "old_itm_pct": 0.096,
+    "new_expiry": "2025-05-02",
+    "new_strike": 260.0,
+    "new_bid": 28.05,
+    "new_ask": 28.55,
+    "credit_per_sh": 1.3,
+    "weeks": 1,
+    "net_credit_after_fees": 642.98,
+    "still_itm": true,
+    "still_itm_pct": 0.096,
+    "intrinsic_exposure": 12475.0,
+    "wide": false
+   },
+   {
+    "chain": 16,
+    "roll_day": "2025-05-02",
+    "roll_no": 3,
+    "old_strike": 262.5,
+    "old_ask": 25.6,
+    "spot_close": 287.2099914550781,
+    "old_itm_pct": 0.0941,
+    "new_expiry": "2025-05-09",
+    "new_strike": 262.5,
+    "new_bid": 26.7,
+    "new_ask": 27.55,
+    "credit_per_sh": 1.1,
+    "weeks": 1,
+    "net_credit_after_fees": 543.0,
+    "still_itm": true,
+    "still_itm_pct": 0.0941,
+    "intrinsic_exposure": 12355.0,
+    "wide": false
+   },
+   {
+    "chain": 27,
+    "roll_day": "2025-07-18",
+    "roll_no": 1,
+    "old_strike": 310.0,
+    "old_ask": 19.7,
+    "spot_close": 329.6499938964844,
+    "old_itm_pct": 0.0634,
+    "new_expiry": "2025-07-25",
+    "new_strike": 315.0,
+    "new_bid": 20.6,
+    "new_ask": 20.85,
+    "credit_per_sh": 0.9,
+    "weeks": 1,
+    "net_credit_after_fees": 443.09,
+    "still_itm": true,
+    "still_itm_pct": 0.0465,
+    "intrinsic_exposure": 7325.0,
+    "wide": false
+   },
+   {
+    "chain": 27,
+    "roll_day": "2025-07-25",
+    "roll_no": 2,
+    "old_strike": 315.0,
+    "old_ask": 1.66,
+    "spot_close": 316.05999755859375,
+    "old_itm_pct": 0.0034,
+    "new_expiry": "2025-08-01",
+    "new_strike": 340.0,
+    "new_bid": 1.68,
+    "new_ask": 1.7,
+    "credit_per_sh": 0.02,
+    "weeks": 1,
+    "net_credit_after_fees": 3.35,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 30,
+    "roll_day": "2025-08-15",
+    "roll_no": 1,
+    "old_strike": 325.0,
+    "old_ask": 4.5,
+    "spot_close": 330.55999755859375,
+    "old_itm_pct": 0.0171,
+    "new_expiry": "2025-08-22",
+    "new_strike": 335.0,
+    "new_bid": 5.15,
+    "new_ask": 5.25,
+    "credit_per_sh": 0.65,
+    "weeks": 1,
+    "net_credit_after_fees": 318.3,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 30,
+    "roll_day": "2025-08-22",
+    "roll_no": 2,
+    "old_strike": 335.0,
+    "old_ask": 4.4,
+    "spot_close": 340.010009765625,
+    "old_itm_pct": 0.015,
+    "new_expiry": "2025-08-29",
+    "new_strike": 347.5,
+    "new_bid": 4.7,
+    "new_ask": 4.8,
+    "credit_per_sh": 0.3,
+    "weeks": 1,
+    "net_credit_after_fees": 143.31,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 33,
+    "roll_day": "2025-09-12",
+    "roll_no": 1,
+    "old_strike": 350.0,
+    "old_ask": 46.55,
+    "spot_close": 395.94000244140625,
+    "old_itm_pct": 0.1313,
+    "new_expiry": "2025-09-19",
+    "new_strike": 350.0,
+    "new_bid": 46.7,
+    "new_ask": 48.0,
+    "credit_per_sh": 0.15,
+    "weeks": 1,
+    "net_credit_after_fees": 67.72,
+    "still_itm": true,
+    "still_itm_pct": 0.1313,
+    "intrinsic_exposure": 22970.0,
+    "wide": false
+   },
+   {
+    "chain": 43,
+    "roll_day": "2025-11-28",
+    "roll_no": 1,
+    "old_strike": 425.0,
+    "old_ask": 5.4,
+    "spot_close": 430.1700134277344,
+    "old_itm_pct": 0.0122,
+    "new_expiry": "2025-12-05",
+    "new_strike": 440.0,
+    "new_bid": 5.85,
+    "new_ask": 5.95,
+    "credit_per_sh": 0.45,
+    "weeks": 1,
+    "net_credit_after_fees": 218.29,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 43,
+    "roll_day": "2025-12-05",
+    "roll_no": 2,
+    "old_strike": 440.0,
+    "old_ask": 15.1,
+    "spot_close": 455.0,
+    "old_itm_pct": 0.0341,
+    "new_expiry": "2025-12-12",
+    "new_strike": 445.0,
+    "new_bid": 16.3,
+    "new_ask": 16.75,
+    "credit_per_sh": 1.2,
+    "weeks": 1,
+    "net_credit_after_fees": 593.15,
+    "still_itm": true,
+    "still_itm_pct": 0.0225,
+    "intrinsic_exposure": 5000.0,
+    "wide": false
+   },
+   {
+    "chain": 44,
+    "roll_day": "2025-12-05",
+    "roll_no": 1,
+    "old_strike": 440.0,
+    "old_ask": 15.1,
+    "spot_close": 455.0,
+    "old_itm_pct": 0.0341,
+    "new_expiry": "2025-12-12",
+    "new_strike": 445.0,
+    "new_bid": 16.3,
+    "new_ask": 16.75,
+    "credit_per_sh": 1.2,
+    "weeks": 1,
+    "net_credit_after_fees": 593.15,
+    "still_itm": true,
+    "still_itm_pct": 0.0225,
+    "intrinsic_exposure": 5000.0,
+    "wide": false
+   },
+   {
+    "chain": 43,
+    "roll_day": "2025-12-12",
+    "roll_no": 3,
+    "old_strike": 445.0,
+    "old_ask": 13.7,
+    "spot_close": 458.96,
+    "old_itm_pct": 0.0314,
+    "new_expiry": "2025-12-19",
+    "new_strike": 452.5,
+    "new_bid": 14.3,
+    "new_ask": 14.75,
+    "credit_per_sh": 0.6,
+    "weeks": 1,
+    "net_credit_after_fees": 293.17,
+    "still_itm": true,
+    "still_itm_pct": 0.0143,
+    "intrinsic_exposure": 3230.0,
+    "wide": false
+   },
+   {
+    "chain": 44,
+    "roll_day": "2025-12-12",
+    "roll_no": 2,
+    "old_strike": 445.0,
+    "old_ask": 13.7,
+    "spot_close": 458.96,
+    "old_itm_pct": 0.0314,
+    "new_expiry": "2025-12-19",
+    "new_strike": 452.5,
+    "new_bid": 14.3,
+    "new_ask": 14.75,
+    "credit_per_sh": 0.6,
+    "weeks": 1,
+    "net_credit_after_fees": 293.17,
+    "still_itm": true,
+    "still_itm_pct": 0.0143,
+    "intrinsic_exposure": 3230.0,
+    "wide": false
+   },
+   {
+    "chain": 43,
+    "roll_day": "2025-12-19",
+    "roll_no": 4,
+    "old_strike": 452.5,
+    "old_ask": 30.6,
+    "spot_close": 481.2,
+    "old_itm_pct": 0.0634,
+    "new_expiry": "2025-12-26",
+    "new_strike": 452.5,
+    "new_bid": 31.85,
+    "new_ask": 32.55,
+    "credit_per_sh": 1.25,
+    "weeks": 1,
+    "net_credit_after_fees": 617.93,
+    "still_itm": true,
+    "still_itm_pct": 0.0634,
+    "intrinsic_exposure": 14350.0,
+    "wide": false
+   },
+   {
+    "chain": 44,
+    "roll_day": "2025-12-19",
+    "roll_no": 3,
+    "old_strike": 452.5,
+    "old_ask": 30.6,
+    "spot_close": 481.2,
+    "old_itm_pct": 0.0634,
+    "new_expiry": "2025-12-26",
+    "new_strike": 452.5,
+    "new_bid": 31.85,
+    "new_ask": 32.55,
+    "credit_per_sh": 1.25,
+    "weeks": 1,
+    "net_credit_after_fees": 617.93,
+    "still_itm": true,
+    "still_itm_pct": 0.0634,
+    "intrinsic_exposure": 14350.0,
+    "wide": false
+   },
+   {
+    "chain": 43,
+    "roll_day": "2025-12-26",
+    "roll_no": 5,
+    "old_strike": 452.5,
+    "old_ask": 24.0,
+    "spot_close": 475.19,
+    "old_itm_pct": 0.0501,
+    "new_expiry": "2026-01-02",
+    "new_strike": 452.5,
+    "new_bid": 25.85,
+    "new_ask": 27.1,
+    "credit_per_sh": 1.85,
+    "weeks": 1,
+    "net_credit_after_fees": 918.01,
+    "still_itm": true,
+    "still_itm_pct": 0.0501,
+    "intrinsic_exposure": 11345.0,
+    "wide": false
+   },
+   {
+    "chain": 44,
+    "roll_day": "2025-12-26",
+    "roll_no": 4,
+    "old_strike": 452.5,
+    "old_ask": 24.0,
+    "spot_close": 475.19,
+    "old_itm_pct": 0.0501,
+    "new_expiry": "2026-01-02",
+    "new_strike": 452.5,
+    "new_bid": 25.85,
+    "new_ask": 27.1,
+    "credit_per_sh": 1.85,
+    "weeks": 1,
+    "net_credit_after_fees": 918.01,
+    "still_itm": true,
+    "still_itm_pct": 0.0501,
+    "intrinsic_exposure": 11345.0,
+    "wide": false
+   },
+   {
+    "chain": 58,
+    "roll_day": "2026-04-17",
+    "roll_no": 1,
+    "old_strike": 372.5,
+    "old_ask": 28.65,
+    "spot_close": 400.62,
+    "old_itm_pct": 0.0755,
+    "new_expiry": "2026-04-24",
+    "new_strike": 375.0,
+    "new_bid": 29.2,
+    "new_ask": 29.95,
+    "credit_per_sh": 0.55,
+    "weeks": 1,
+    "net_credit_after_fees": 267.97,
+    "still_itm": true,
+    "still_itm_pct": 0.0683,
+    "intrinsic_exposure": 12810.0,
+    "wide": false
+   },
+   {
+    "chain": 58,
+    "roll_day": "2026-04-24",
+    "roll_no": 2,
+    "old_strike": 375.0,
+    "old_ask": 2.89,
+    "spot_close": 376.3,
+    "old_itm_pct": 0.0035,
+    "new_expiry": "2026-05-01",
+    "new_strike": 395.0,
+    "new_bid": 3.1,
+    "new_ask": 3.25,
+    "credit_per_sh": 0.21,
+    "weeks": 1,
+    "net_credit_after_fees": 98.33,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-05-08",
+    "roll_no": 1,
+    "old_strike": 390.0,
+    "old_ask": 36.6,
+    "spot_close": 428.35,
+    "old_itm_pct": 0.0983,
+    "new_expiry": "2026-05-15",
+    "new_strike": 390.0,
+    "new_bid": 37.1,
+    "new_ask": 37.95,
+    "credit_per_sh": 0.5,
+    "weeks": 1,
+    "net_credit_after_fees": 242.86,
+    "still_itm": true,
+    "still_itm_pct": 0.0983,
+    "intrinsic_exposure": 19175.0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-05-15",
+    "roll_no": 2,
+    "old_strike": 390.0,
+    "old_ask": 33.25,
+    "spot_close": 422.24,
+    "old_itm_pct": 0.0827,
+    "new_expiry": "2026-05-22",
+    "new_strike": 390.0,
+    "new_bid": 33.7,
+    "new_ask": 35.35,
+    "credit_per_sh": 0.45,
+    "weeks": 1,
+    "net_credit_after_fees": 217.9,
+    "still_itm": true,
+    "still_itm_pct": 0.0827,
+    "intrinsic_exposure": 16120.0,
+    "wide": false
+   },
+   {
+    "chain": 61,
+    "roll_day": "2026-05-15",
+    "roll_no": 1,
+    "old_strike": 407.5,
+    "old_ask": 15.9,
+    "spot_close": 422.24,
+    "old_itm_pct": 0.0362,
+    "new_expiry": "2026-05-22",
+    "new_strike": 412.5,
+    "new_bid": 16.1,
+    "new_ask": 16.65,
+    "credit_per_sh": 0.2,
+    "weeks": 1,
+    "net_credit_after_fees": 93.15,
+    "still_itm": true,
+    "still_itm_pct": 0.0236,
+    "intrinsic_exposure": 4870.0,
+    "wide": false
+   },
+   {
+    "chain": 61,
+    "roll_day": "2026-05-22",
+    "roll_no": 2,
+    "old_strike": 412.5,
+    "old_ask": 12.35,
+    "spot_close": 426.01,
+    "old_itm_pct": 0.0328,
+    "new_expiry": "2026-05-29",
+    "new_strike": 417.5,
+    "new_bid": 12.75,
+    "new_ask": 13.0,
+    "credit_per_sh": 0.4,
+    "weeks": 1,
+    "net_credit_after_fees": 193.2,
+    "still_itm": true,
+    "still_itm_pct": 0.0204,
+    "intrinsic_exposure": 4255.0,
+    "wide": false
+   },
+   {
+    "chain": 61,
+    "roll_day": "2026-05-29",
+    "roll_no": 3,
+    "old_strike": 417.5,
+    "old_ask": 19.55,
+    "spot_close": 435.79,
+    "old_itm_pct": 0.0438,
+    "new_expiry": "2026-06-05",
+    "new_strike": 417.5,
+    "new_bid": 21.1,
+    "new_ask": 21.75,
+    "credit_per_sh": 1.55,
+    "weeks": 1,
+    "net_credit_after_fees": 768.08,
+    "still_itm": true,
+    "still_itm_pct": 0.0438,
+    "intrinsic_exposure": 9145.0,
+    "wide": false
+   },
+   {
+    "chain": 70,
+    "roll_day": "2026-08-07",
+    "roll_no": 1,
+    "old_strike": 320.0,
+    "old_ask": 8.0,
+    "spot_close": 328.58,
+    "old_itm_pct": 0.0268,
+    "new_expiry": "2026-08-14",
+    "new_strike": 325.0,
+    "new_bid": 8.35,
+    "new_ask": 8.95,
+    "credit_per_sh": 0.35,
+    "weeks": 1,
+    "net_credit_after_fees": 168.26,
+    "still_itm": true,
+    "still_itm_pct": 0.011,
+    "intrinsic_exposure": 1790.0,
+    "wide": false
+   },
+   {
+    "chain": 70,
+    "roll_day": "2026-08-14",
+    "roll_no": 2,
+    "old_strike": 325.0,
+    "old_ask": 17.55,
+    "spot_close": 342.27,
+    "old_itm_pct": 0.0531,
+    "new_expiry": "2026-08-21",
+    "new_strike": 325.0,
+    "new_bid": 17.95,
+    "new_ask": 19.2,
+    "credit_per_sh": 0.4,
+    "weeks": 1,
+    "net_credit_after_fees": 193.12,
+    "still_itm": true,
+    "still_itm_pct": 0.0531,
+    "intrinsic_exposure": 8635.0,
+    "wide": false
+   },
+   {
+    "chain": 71,
+    "roll_day": "2026-08-14",
+    "roll_no": 1,
+    "old_strike": 337.5,
+    "old_ask": 4.9,
+    "spot_close": 342.27,
+    "old_itm_pct": 0.0141,
+    "new_expiry": "2026-08-21",
+    "new_strike": 345.0,
+    "new_bid": 5.7,
+    "new_ask": 5.8,
+    "credit_per_sh": 0.8,
+    "weeks": 1,
+    "net_credit_after_fees": 393.29,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 71,
+    "roll_day": "2026-08-21",
+    "roll_no": 2,
+    "old_strike": 345.0,
+    "old_ask": 19.35,
+    "spot_close": 362.86,
+    "old_itm_pct": 0.0518,
+    "new_expiry": "2026-08-28",
+    "new_strike": 345.0,
+    "new_bid": 20.2,
+    "new_ask": 20.7,
+    "credit_per_sh": 0.85,
+    "weeks": 1,
+    "net_credit_after_fees": 418.09,
+    "still_itm": true,
+    "still_itm_pct": 0.0518,
+    "intrinsic_exposure": 8930.0,
+    "wide": false
+   },
+   {
+    "chain": 71,
+    "roll_day": "2026-08-28",
+    "roll_no": 3,
+    "old_strike": 345.0,
+    "old_ask": 3.75,
+    "spot_close": 348.75,
+    "old_itm_pct": 0.0109,
+    "new_expiry": "2026-09-04",
+    "new_strike": 355.0,
+    "new_bid": 4.3,
+    "new_ask": 4.55,
+    "credit_per_sh": 0.55,
+    "weeks": 1,
+    "net_credit_after_fees": 268.31,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 76,
+    "roll_day": "2026-10-09",
+    "roll_no": 1,
+    "old_strike": 367.5,
+    "old_ask": 16.85,
+    "spot_close": 382.7,
+    "old_itm_pct": 0.0414,
+    "new_expiry": "2026-10-16",
+    "new_strike": 367.5,
+    "new_bid": 18.25,
+    "new_ask": 19.45,
+    "credit_per_sh": 1.4,
+    "weeks": 1,
+    "net_credit_after_fees": 693.12,
+    "still_itm": true,
+    "still_itm_pct": 0.0414,
+    "intrinsic_exposure": 7600.0,
+    "wide": false
+   },
+   {
+    "chain": 83,
+    "roll_day": "2026-12-04",
+    "roll_no": 1,
+    "old_strike": 380.0,
+    "old_ask": 31.35,
+    "spot_close": 410.65,
+    "old_itm_pct": 0.0807,
+    "new_expiry": "2026-12-11",
+    "new_strike": 380.0,
+    "new_bid": 32.35,
+    "new_ask": 34.4,
+    "credit_per_sh": 1.0,
+    "weeks": 1,
+    "net_credit_after_fees": 492.92,
+    "still_itm": true,
+    "still_itm_pct": 0.0807,
+    "intrinsic_exposure": 15325.0,
+    "wide": false
+   }
+  ]
+ },
+ "mid": {
+  "baseline": {
+   "2024": {
+    "chains": 2,
+    "net": 10081,
+    "won": 2,
+    "lost": 0,
+    "avg_win": 5040,
+    "avg_loss": 0,
+    "worst": 3847,
+    "max_drawdown": 0,
+    "max_dd_at": "start",
+    "max_dd_peak_at": "start"
+   },
+   "2025": {
+    "chains": 52,
+    "net": 37212,
+    "won": 41,
+    "lost": 11,
+    "avg_win": 3975,
+    "avg_loss": -11432,
+    "worst": -28969,
+    "max_drawdown": 55646,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-17"
+   },
+   "2026": {
+    "chains": 51,
+    "net": 48294,
+    "won": 43,
+    "lost": 8,
+    "avg_win": 2600,
+    "avg_loss": -7937,
+    "worst": -15607,
+    "max_drawdown": 26352,
+    "max_dd_at": "2026-05-15",
+    "max_dd_peak_at": "2026-04-10"
+   },
+   "2025_2026": {
+    "chains": 103,
+    "net": 85506,
+    "won": 84,
+    "lost": 19,
+    "avg_win": 3271,
+    "avg_loss": -9961,
+    "worst": -28969,
+    "max_drawdown": 55646,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-17"
+   },
+   "all": {
+    "chains": 105,
+    "net": 95587,
+    "won": 86,
+    "lost": 19,
+    "avg_win": 3312,
+    "avg_loss": -9961,
+    "worst": -28969,
+    "max_drawdown": 55646,
+    "max_dd_at": "2025-09-19",
+    "max_dd_peak_at": "2025-04-17"
+   }
+  },
+  "roll": {
+   "2024": {
+    "chains": 2,
+    "net": 10081,
+    "won": 2,
+    "lost": 0,
+    "avg_win": 5040,
+    "avg_loss": 0,
+    "worst": 3847,
+    "max_drawdown": 0,
+    "max_dd_at": "start",
+    "max_dd_peak_at": "start"
+   },
+   "2025": {
+    "chains": 31,
+    "net": -35086,
+    "won": 27,
+    "lost": 4,
+    "avg_win": 3985,
+    "avg_loss": -35670,
+    "worst": -47255,
+    "max_drawdown": 96790,
+    "max_dd_at": "2025-12-19",
+    "max_dd_peak_at": "2025-04-04"
+   },
+   "2026": {
+    "chains": 39,
+    "net": 86149,
+    "won": 38,
+    "lost": 1,
+    "avg_win": 2750,
+    "avg_loss": -18343,
+    "worst": -18343,
+    "max_drawdown": 18343,
+    "max_dd_at": "2026-09-25",
+    "max_dd_peak_at": "2026-09-11"
+   },
+   "2025_2026": {
+    "chains": 70,
+    "net": 51063,
+    "won": 65,
+    "lost": 5,
+    "avg_win": 3263,
+    "avg_loss": -32205,
+    "worst": -47255,
+    "max_drawdown": 96790,
+    "max_dd_at": "2025-12-19",
+    "max_dd_peak_at": "2025-04-04"
+   },
+   "all": {
+    "chains": 72,
+    "net": 61143,
+    "won": 67,
+    "lost": 5,
+    "avg_win": 3316,
+    "avg_loss": -32205,
+    "worst": -47255,
+    "max_drawdown": 96790,
+    "max_dd_at": "2025-12-19",
+    "max_dd_peak_at": "2025-04-04"
+   }
+  },
+  "baseline_monthly_by_end": {
+   "2024-12": {
+    "chains": 2,
+    "pl": 10081
+   },
+   "2025-01": {
+    "chains": 5,
+    "pl": 20104
+   },
+   "2025-02": {
+    "chains": 4,
+    "pl": 18099
+   },
+   "2025-03": {
+    "chains": 4,
+    "pl": 6120
+   },
+   "2025-04": {
+    "chains": 4,
+    "pl": 5205
+   },
+   "2025-05": {
+    "chains": 5,
+    "pl": -28589
+   },
+   "2025-06": {
+    "chains": 4,
+    "pl": 15161
+   },
+   "2025-07": {
+    "chains": 4,
+    "pl": 3358
+   },
+   "2025-08": {
+    "chains": 5,
+    "pl": 11430
+   },
+   "2025-09": {
+    "chains": 4,
+    "pl": -47868
+   },
+   "2025-10": {
+    "chains": 5,
+    "pl": 25183
+   },
+   "2025-11": {
+    "chains": 4,
+    "pl": 14008
+   },
+   "2025-12": {
+    "chains": 4,
+    "pl": -4999
+   },
+   "2026-01": {
+    "chains": 5,
+    "pl": 12571
+   },
+   "2026-02": {
+    "chains": 4,
+    "pl": 12936
+   },
+   "2026-03": {
+    "chains": 4,
+    "pl": 9137
+   },
+   "2026-04": {
+    "chains": 4,
+    "pl": -6637
+   },
+   "2026-05": {
+    "chains": 5,
+    "pl": -16314
+   },
+   "2026-06": {
+    "chains": 4,
+    "pl": 11736
+   },
+   "2026-07": {
+    "chains": 5,
+    "pl": 16258
+   },
+   "2026-08": {
+    "chains": 4,
+    "pl": -7403
+   },
+   "2026-09": {
+    "chains": 4,
+    "pl": 8654
+   },
+   "2026-10": {
+    "chains": 5,
+    "pl": 5920
+   },
+   "2026-11": {
+    "chains": 4,
+    "pl": 9212
+   },
+   "2026-12": {
+    "chains": 3,
+    "pl": -7774
+   }
+  },
+  "roll_monthly_by_end": {
+   "2024-12": {
+    "chains": 2,
+    "pl": 10081
+   },
+   "2025-01": {
+    "chains": 4,
+    "pl": 22142
+   },
+   "2025-02": {
+    "chains": 4,
+    "pl": 18099
+   },
+   "2025-03": {
+    "chains": 3,
+    "pl": 14040
+   },
+   "2025-04": {
+    "chains": 2,
+    "pl": 7424
+   },
+   "2025-05": {
+    "chains": 2,
+    "pl": -58668
+   },
+   "2025-06": {
+    "chains": 4,
+    "pl": 15161
+   },
+   "2025-07": {
+    "chains": 3,
+    "pl": 10415
+   },
+   "2025-08": {
+    "chains": 4,
+    "pl": 10312
+   },
+   "2025-09": {
+    "chains": 1,
+    "pl": 1847
+   },
+   "2025-10": {
+    "chains": 1,
+    "pl": -36758
+   },
+   "2025-11": {
+    "chains": 2,
+    "pl": 8156
+   },
+   "2025-12": {
+    "chains": 1,
+    "pl": -47255
+   },
+   "2026-01": {
+    "chains": 5,
+    "pl": 13531
+   },
+   "2026-02": {
+    "chains": 4,
+    "pl": 12936
+   },
+   "2026-03": {
+    "chains": 4,
+    "pl": 9137
+   },
+   "2026-04": {
+    "chains": 3,
+    "pl": 6057
+   },
+   "2026-05": {
+    "chains": 1,
+    "pl": 2113
+   },
+   "2026-06": {
+    "chains": 4,
+    "pl": 13931
+   },
+   "2026-07": {
+    "chains": 5,
+    "pl": 16258
+   },
+   "2026-08": {
+    "chains": 1,
+    "pl": 3208
+   },
+   "2026-09": {
+    "chains": 3,
+    "pl": -15120
+   },
+   "2026-10": {
+    "chains": 3,
+    "pl": 8135
+   },
+   "2026-11": {
+    "chains": 4,
+    "pl": 9212
+   },
+   "2026-12": {
+    "chains": 2,
+    "pl": 6751
+   }
+  },
+  "baseline_monthly_cash": {
+   "2024-12": 22261,
+   "2025-01": 15520,
+   "2025-02": 14949,
+   "2025-03": 5820,
+   "2025-04": 6839,
+   "2025-05": -30374,
+   "2025-06": 15199,
+   "2025-07": 5855,
+   "2025-08": 6746,
+   "2025-09": -44919,
+   "2025-10": 25620,
+   "2025-11": 11146,
+   "2025-12": -2777,
+   "2026-01": 12774,
+   "2026-02": 10224,
+   "2026-03": 8749,
+   "2026-04": -1915,
+   "2026-05": -19474,
+   "2026-06": 10861,
+   "2026-07": 16221,
+   "2026-08": -7041,
+   "2026-09": 10378,
+   "2026-10": 3033,
+   "2026-11": 11724,
+   "2026-12": -11833
+  },
+  "roll_monthly_cash": {
+   "2024-12": 22261,
+   "2025-01": 17558,
+   "2025-02": 14949,
+   "2025-03": 17017,
+   "2025-04": 12010,
+   "2025-05": -66681,
+   "2025-06": 15199,
+   "2025-07": 11603,
+   "2025-08": 6937,
+   "2025-09": 6485,
+   "2025-10": -31065,
+   "2025-11": 7501,
+   "2025-12": -53225,
+   "2026-01": 12774,
+   "2026-02": 10224,
+   "2026-03": 8749,
+   "2026-04": 8895,
+   "2026-05": 6172,
+   "2026-06": 7721,
+   "2026-07": 16221,
+   "2026-08": 5518,
+   "2026-09": -18477,
+   "2026-10": 8383,
+   "2026-11": 11724,
+   "2026-12": 2692
+  },
+  "roll_counts": {
+   "chains": 72,
+   "rolls": 59,
+   "chains_with_roll": 16,
+   "rolls_1wk": 59,
+   "rolls_2wk": 0,
+   "max_rolls_in_chain": 13,
+   "chains_ending_in_loss": 5,
+   "baseline_losing_trades": 19,
+   "closed_without_roll": 5,
+   "open_at_end": 2,
+   "wide_quote_rolls": 0
+  },
+  "longest_chain": {
+   "chain": 31,
+   "sale_day": "2025-09-10",
+   "end": "2025-12-19",
+   "weeks": 14.3,
+   "rolls": 13,
+   "net": -47255,
+   "status": "ITM-closed"
+  },
+  "most_rolls_chain": {
+   "chain": 31,
+   "sale_day": "2025-09-10",
+   "end": "2025-12-19",
+   "rolls": 13,
+   "weeks": 14.3,
+   "net": -47255,
+   "status": "ITM-closed"
+  },
+  "worst_chains": [
+   {
+    "chain": 31,
+    "sale_day": "2025-09-10",
+    "strike0": 365.0,
+    "end": "2025-12-19",
+    "rolls": 13,
+    "net": -47255,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2025-12-19: 1wk: no strike >= 367.5 with credit >= 0 (54 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 30,
+    "sale_day": "2025-09-03",
+    "strike0": 350.0,
+    "end": "2025-10-24",
+    "rolls": 6,
+    "net": -36758,
+    "status": "ITM-closed",
+    "notes": [
+     "old quote missing, intrinsic used",
+     "no roll at 2025-10-24: 1wk: no strike >= 350 with credit >= 0 (57 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 17,
+    "sale_day": "2025-04-16",
+    "strike0": 260.0,
+    "end": "2025-05-23",
+    "rolls": 4,
+    "net": -31518,
+    "status": "ITM-closed",
+    "notes": [
+     "old quote missing, intrinsic used",
+     "no roll at 2025-05-23: 1wk: no strike >= 265 with credit >= 0 (55 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 16,
+    "sale_day": "2025-04-09",
+    "strike0": 237.5,
+    "end": "2025-05-23",
+    "rolls": 5,
+    "net": -27150,
+    "status": "ITM-closed",
+    "notes": [
+     "old quote missing, intrinsic used",
+     "no roll at 2025-05-23: 1wk: no strike >= 267.5 with credit >= 0 (55 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 60,
+    "sale_day": "2026-07-29",
+    "strike0": 320.0,
+    "end": "2026-09-25",
+    "rolls": 7,
+    "net": -18343,
+    "status": "ITM-closed",
+    "notes": [
+     "no roll at 2026-09-25: 1wk: no strike >= 325 with credit >= 0 (51 quoted); no 2wk expiry in cache"
+    ]
+   },
+   {
+    "chain": 48,
+    "sale_day": "2026-04-01",
+    "strike0": 400.0,
+    "end": "2026-04-10",
+    "rolls": 0,
+    "net": 914,
+    "status": "expired",
+    "notes": []
+   },
+   {
+    "chain": 62,
+    "sale_day": "2026-09-02",
+    "strike0": 372.5,
+    "end": "2026-09-11",
+    "rolls": 0,
+    "net": 1414,
+    "status": "expired",
+    "notes": []
+   },
+   {
+    "chain": 64,
+    "sale_day": "2026-09-30",
+    "strike0": 367.5,
+    "end": "2026-10-16",
+    "rolls": 1,
+    "net": 1492,
+    "status": "expired-after-roll",
+    "notes": []
+   }
+  ],
+  "worst_baseline": [
+   {
+    "sale_day": "2025-09-10",
+    "strike": 365.0,
+    "net": -28969
+   },
+   {
+    "sale_day": "2025-05-07",
+    "strike": 290.0,
+    "net": -26469
+   },
+   {
+    "sale_day": "2025-09-03",
+    "strike": 350.0,
+    "net": -21564
+   },
+   {
+    "sale_day": "2026-04-29",
+    "strike": 390.0,
+    "net": -15607
+   },
+   {
+    "sale_day": "2026-04-08",
+    "strike": 372.5,
+    "net": -12694
+   },
+   {
+    "sale_day": "2026-11-25",
+    "strike": 380.0,
+    "net": -11082
+   },
+   {
+    "sale_day": "2025-04-23",
+    "strike": 265.0,
+    "net": -8707
+   },
+   {
+    "sale_day": "2025-04-16",
+    "strike": 260.0,
+    "net": -8319
+   }
+  ],
+  "trace_bad_weeks": {
+   "2025-05-07": null,
+   "2025-09-03": {
+    "sale_day": "2025-09-03",
+    "strike0": 350.0,
+    "expiry0": "2025-09-12",
+    "premium0": 1464,
+    "rolls": [
+     {
+      "day": "2025-09-12",
+      "old_k": 350.0,
+      "old_ask": 46.55,
+      "spot": 395.94000244140625,
+      "new_exp": "2025-09-19",
+      "new_k": 350.0,
+      "new_bid": 46.7,
+      "net_credit": 642.71
+     },
+     {
+      "day": "2025-09-19",
+      "old_k": 350.0,
+      "old_ask": 77.0,
+      "spot": 426.07000732421875,
+      "new_exp": "2025-09-26",
+      "new_k": 350.0,
+      "new_bid": 76.45,
+      "net_credit": 817.29
+     },
+     {
+      "day": "2025-09-26",
+      "old_k": 350.0,
+      "old_ask": 92.65,
+      "spot": 440.3999938964844,
+      "new_exp": "2025-10-03",
+      "new_k": 350.0,
+      "new_bid": 89.85,
+      "net_credit": 642.11
+     },
+     {
+      "day": "2025-10-03",
+      "old_k": 350.0,
+      "old_ask": 81.05,
+      "spot": 429.8299865722656,
+      "new_exp": "2025-10-10",
+      "new_k": 350.0,
+      "new_bid": 79.0,
+      "net_credit": 404.77
+     },
+     {
+      "day": "2025-10-10",
+      "old_k": 350.0,
+      "old_ask": 67.65,
+      "spot": 413.489990234375,
+      "new_exp": "2025-10-17",
+      "new_k": 350.0,
+      "new_bid": 63.95,
+      "net_credit": 279.97
+     },
+     {
+      "day": "2025-10-17",
+      "old_k": 350.0,
+      "old_ask": 89.5,
+      "spot": 439.30999755859375,
+      "new_exp": "2025-10-24",
+      "new_k": 350.0,
+      "new_bid": 89.1,
+      "net_credit": 854.62
+     }
+    ],
+    "end": "2025-10-24",
+    "status": "ITM-closed",
+    "net": -36758,
+    "notes": [
+     "old quote missing, intrinsic used",
+     "no roll at 2025-10-24: 1wk: no strike >= 350 with credit >= 0 (57 quoted); no 2wk expiry in cache"
+    ],
+    "baseline_net": -21564
+   },
+   "2025-09-10": {
+    "sale_day": "2025-09-10",
+    "strike0": 365.0,
+    "expiry0": "2025-09-19",
+    "premium0": 1809,
+    "rolls": [
+     {
+      "day": "2025-09-19",
+      "old_k": 365.0,
+      "old_ask": 62.9,
+      "spot": 426.07000732421875,
+      "new_exp": "2025-09-26",
+      "new_k": 365.0,
+      "new_bid": 61.2,
+      "net_credit": 592.5
+     },
+     {
+      "day": "2025-09-26",
+      "old_k": 365.0,
+      "old_ask": 76.75,
+      "spot": 440.3999938964844,
+      "new_exp": "2025-10-03",
+      "new_k": 365.0,
+      "new_bid": 75.1,
+      "net_credit": 517.32
+     },
+     {
+      "day": "2025-10-03",
+      "old_k": 365.0,
+      "old_ask": 65.45,
+      "spot": 429.8299865722656,
+      "new_exp": "2025-10-10",
+      "new_k": 365.0,
+      "new_bid": 64.25,
+      "net_credit": 692.47
+     },
+     {
+      "day": "2025-10-10",
+      "old_k": 365.0,
+      "old_ask": 49.9,
+      "spot": 413.489990234375,
+      "new_exp": "2025-10-17",
+      "new_k": 365.0,
+      "new_bid": 49.6,
+      "net_credit": 992.67
+     },
+     {
+      "day": "2025-10-17",
+      "old_k": 365.0,
+      "old_ask": 77.6,
+      "spot": 439.30999755859375,
+      "new_exp": "2025-10-24",
+      "new_k": 365.0,
+      "new_bid": 75.0,
+      "net_credit": 879.82
+     },
+     {
+      "day": "2025-10-24",
+      "old_k": 365.0,
+      "old_ask": 69.95,
+      "spot": 433.7200012207031,
+      "new_exp": "2025-10-31",
+      "new_k": 365.0,
+      "new_bid": 66.8,
+      "net_credit": 704.93
+     },
+     {
+      "day": "2025-10-31",
+      "old_k": 365.0,
+      "old_ask": 93.4,
+      "spot": 456.55999755859375,
+      "new_exp": "2025-11-07",
+      "new_k": 365.0,
+      "new_bid": 90.65,
+      "net_credit": 754.6
+     },
+     {
+      "day": "2025-11-07",
+      "old_k": 365.0,
+      "old_ask": 67.7,
+      "spot": 429.5199890136719,
+      "new_exp": "2025-11-14",
+      "new_k": 365.0,
+      "new_bid": 64.1,
+      "net_credit": 242.48
+     },
+     {
+      "day": "2025-11-14",
+      "old_k": 365.0,
+      "old_ask": 40.05,
+      "spot": 404.3500061035156,
+      "new_exp": "2025-11-21",
+      "new_k": 365.0,
+      "new_bid": 41.0,
+      "net_credit": 967.8
+     },
+     {
+      "day": "2025-11-21",
+      "old_k": 365.0,
+      "old_ask": 27.85,
+      "spot": 391.0899963378906,
+      "new_exp": "2025-11-28",
+      "new_k": 367.5,
+      "new_bid": 27.2,
+      "net_credit": 505.48
+     },
+     {
+      "day": "2025-11-28",
+      "old_k": 367.5,
+      "old_ask": 64.85,
+      "spot": 430.1700134277344,
+      "new_exp": "2025-12-05",
+      "new_k": 367.5,
+      "new_bid": 62.2,
+      "net_credit": 492.49
+     },
+     {
+      "day": "2025-12-05",
+      "old_k": 367.5,
+      "old_ask": 91.4,
+      "spot": 455.0,
+      "new_exp": "2025-12-12",
+      "new_k": 367.5,
+      "new_bid": 87.0,
+      "net_credit": 554.64
+     },
+     {
+      "day": "2025-12-12",
+      "old_k": 367.5,
+      "old_ask": 93.6,
+      "spot": 458.96,
+      "new_exp": "2025-12-19",
+      "new_k": 367.5,
+      "new_bid": 89.7,
+      "net_credit": 642.1
+     }
+    ],
+    "end": "2025-12-19",
+    "status": "ITM-closed",
+    "net": -47255,
+    "notes": [
+     "no roll at 2025-12-19: 1wk: no strike >= 367.5 with credit >= 0 (54 quoted); no 2wk expiry in cache"
+    ],
+    "baseline_net": -28969
+   },
+   "2026-04-08": {
+    "sale_day": "2026-04-08",
+    "strike0": 372.5,
+    "expiry0": "2026-04-17",
+    "premium0": 1447,
+    "rolls": [
+     {
+      "day": "2026-04-17",
+      "old_k": 372.5,
+      "old_ask": 28.65,
+      "spot": 400.62,
+      "new_exp": "2026-04-24",
+      "new_k": 375.0,
+      "new_bid": 29.2,
+      "net_credit": 642.96
+     },
+     {
+      "day": "2026-04-24",
+      "old_k": 375.0,
+      "old_ask": 2.89,
+      "spot": 376.3,
+      "new_exp": "2026-05-01",
+      "new_k": 397.5,
+      "new_bid": 2.67,
+      "net_credit": 23.33
+     }
+    ],
+    "end": "2026-05-01",
+    "status": "expired-after-roll",
+    "net": 2113,
+    "notes": [],
+    "baseline_net": -12694
+   },
+   "2026-04-29": {
+    "sale_day": "2026-04-29",
+    "strike0": 390.0,
+    "expiry0": "2026-05-08",
+    "premium0": 2422,
+    "rolls": [
+     {
+      "day": "2026-05-08",
+      "old_k": 390.0,
+      "old_ask": 36.6,
+      "spot": 428.35,
+      "new_exp": "2026-05-15",
+      "new_k": 390.0,
+      "new_bid": 37.1,
+      "net_credit": 730.35
+     },
+     {
+      "day": "2026-05-15",
+      "old_k": 390.0,
+      "old_ask": 33.25,
+      "spot": 422.24,
+      "new_exp": "2026-05-22",
+      "new_k": 390.0,
+      "new_bid": 33.7,
+      "net_credit": 1005.39
+     },
+     {
+      "day": "2026-05-22",
+      "old_k": 390.0,
+      "old_ask": 35.7,
+      "spot": 426.01,
+      "new_exp": "2026-05-29",
+      "new_k": 390.0,
+      "new_bid": 34.85,
+      "net_credit": 267.88
+     },
+     {
+      "day": "2026-05-29",
+      "old_k": 390.0,
+      "old_ask": 47.3,
+      "spot": 435.79,
+      "new_exp": "2026-06-05",
+      "new_k": 390.0,
+      "new_bid": 45.9,
+      "net_credit": 367.73
+     },
+     {
+      "day": "2026-06-05",
+      "old_k": 390.0,
+      "old_ask": 2.75,
+      "spot": 391.0,
+      "new_exp": "2026-06-12",
+      "new_k": 425.0,
+      "new_bid": 2.49,
+      "net_credit": 43.34
+     }
+    ],
+    "end": "2026-06-12",
+    "status": "expired-after-roll",
+    "net": 4836,
+    "notes": [],
+    "baseline_net": -15607
+   },
+   "2026-11-25": {
+    "sale_day": "2026-11-25",
+    "strike0": 380.0,
+    "expiry0": "2026-12-04",
+    "premium0": 4059,
+    "rolls": [
+     {
+      "day": "2026-12-04",
+      "old_k": 380.0,
+      "old_ask": 31.35,
+      "spot": 410.65,
+      "new_exp": "2026-12-11",
+      "new_k": 382.5,
+      "new_bid": 29.35,
+      "net_credit": 505.44
+     }
+    ],
+    "end": "2026-12-11",
+    "status": "open-mtm",
+    "net": 4437,
+    "notes": [],
+    "baseline_net": -11082
+   },
+   "2025-03-19": {
+    "sale_day": "2025-03-19",
+    "strike0": 242.5,
+    "expiry0": "2025-03-28",
+    "premium0": 2872,
+    "rolls": [
+     {
+      "day": "2025-03-28",
+      "old_k": 242.5,
+      "old_ask": 22.75,
+      "spot": 263.54998779296875,
+      "new_exp": "2025-04-04",
+      "new_k": 247.5,
+      "new_bid": 22.3,
+      "net_credit": 405.56
+     }
+    ],
+    "end": "2025-04-04",
+    "status": "expired-after-roll",
+    "net": 3277,
+    "notes": [],
+    "baseline_net": -7919
+   },
+   "2025-04-16": {
+    "sale_day": "2025-04-16",
+    "strike0": 260.0,
+    "expiry0": "2025-04-25",
+    "premium0": 4647,
+    "rolls": [
+     {
+      "day": "2025-04-25",
+      "old_k": 260.0,
+      "old_ask": 26.75,
+      "spot": 284.95001220703125,
+      "new_exp": "2025-05-02",
+      "new_k": 262.5,
+      "new_bid": 25.95,
+      "net_credit": 143.01
+     },
+     {
+      "day": "2025-05-02",
+      "old_k": 262.5,
+      "old_ask": 25.6,
+      "spot": 287.2099914550781,
+      "new_exp": "2025-05-09",
+      "new_k": 265.0,
+      "new_bid": 24.75,
+      "net_credit": 18.02
+     },
+     {
+      "day": "2025-05-09",
+      "old_k": 265.0,
+      "old_ask": 35.65,
+      "spot": 298.260009765625,
+      "new_exp": "2025-05-16",
+      "new_k": 265.0,
+      "new_bid": 35.2,
+      "net_credit": 642.88
+     },
+     {
+      "day": "2025-05-16",
+      "old_k": 265.0,
+      "old_ask": 87.7,
+      "spot": 349.9800109863281,
+      "new_exp": "2025-05-23",
+      "new_k": 265.0,
+      "new_bid": 84.25,
+      "net_credit": 204.7
+     }
+    ],
+    "end": "2025-05-23",
+    "status": "ITM-closed",
+    "net": -31518,
+    "notes": [
+     "old quote missing, intrinsic used",
+     "no roll at 2025-05-23: 1wk: no strike >= 265 with credit >= 0 (55 quoted); no 2wk expiry in cache"
+    ],
+    "baseline_net": -8319
+   },
+   "2025-04-23": null
+  },
+  "skipped": {
+   "n": 33,
+   "premium_forgone": 121145,
+   "baseline_net_of_skipped": 43187,
+   "contracts": 165,
+   "list": [
+    {
+     "sale_day": "2025-01-22",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 8271,
+     "baseline_net": 8271
+    },
+    {
+     "sale_day": "2025-04-02",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4909,
+     "baseline_net": 4909
+    },
+    {
+     "sale_day": "2025-04-23",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2422,
+     "baseline_net": -8707
+    },
+    {
+     "sale_day": "2025-04-30",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3359,
+     "baseline_net": -1219
+    },
+    {
+     "sale_day": "2025-05-07",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2797,
+     "baseline_net": -26469
+    },
+    {
+     "sale_day": "2025-05-14",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3909,
+     "baseline_net": 3909
+    },
+    {
+     "sale_day": "2025-05-21",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3897,
+     "baseline_net": 3897
+    },
+    {
+     "sale_day": "2025-07-23",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4634,
+     "baseline_net": 4634
+    },
+    {
+     "sale_day": "2025-08-20",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2097,
+     "baseline_net": 2097
+    },
+    {
+     "sale_day": "2025-09-17",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4434,
+     "baseline_net": 818
+    },
+    {
+     "sale_day": "2025-09-24",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4797,
+     "baseline_net": 4797
+    },
+    {
+     "sale_day": "2025-10-01",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3972,
+     "baseline_net": 3972
+    },
+    {
+     "sale_day": "2025-10-08",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3622,
+     "baseline_net": 3622
+    },
+    {
+     "sale_day": "2025-10-15",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 6009,
+     "baseline_net": 6009
+    },
+    {
+     "sale_day": "2025-10-22",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 6784,
+     "baseline_net": 6784
+    },
+    {
+     "sale_day": "2025-11-05",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4972,
+     "baseline_net": 4972
+    },
+    {
+     "sale_day": "2025-11-19",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3472,
+     "baseline_net": 881
+    },
+    {
+     "sale_day": "2025-12-03",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3359,
+     "baseline_net": 1743
+    },
+    {
+     "sale_day": "2025-12-10",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2909,
+     "baseline_net": -5944
+    },
+    {
+     "sale_day": "2025-12-17",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 4247,
+     "baseline_net": 4247
+    },
+    {
+     "sale_day": "2025-12-31",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2372,
+     "baseline_net": 2372
+    },
+    {
+     "sale_day": "2026-04-22",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3997,
+     "baseline_net": 3997
+    },
+    {
+     "sale_day": "2026-05-13",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3234,
+     "baseline_net": 3234
+    },
+    {
+     "sale_day": "2026-05-20",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2947,
+     "baseline_net": -2444
+    },
+    {
+     "sale_day": "2026-05-27",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3259,
+     "baseline_net": 3259
+    },
+    {
+     "sale_day": "2026-06-03",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3184,
+     "baseline_net": 3184
+    },
+    {
+     "sale_day": "2026-08-12",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 1292,
+     "baseline_net": -7799
+    },
+    {
+     "sale_day": "2026-08-19",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 1647,
+     "baseline_net": 1647
+    },
+    {
+     "sale_day": "2026-08-26",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2709,
+     "baseline_net": 2709
+    },
+    {
+     "sale_day": "2026-09-09",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2722,
+     "baseline_net": 2722
+    },
+    {
+     "sale_day": "2026-09-23",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 3134,
+     "baseline_net": 3134
+    },
+    {
+     "sale_day": "2026-10-14",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2959,
+     "baseline_net": 2959
+    },
+    {
+     "sale_day": "2026-12-09",
+     "open": 10,
+     "sold": 0,
+     "premium_forgone": 2822,
+     "baseline_net": 993
+    }
+   ]
+  },
+  "risk": {
+   "rolls_still_itm": 52,
+   "max_still_itm_pct": 0.3207,
+   "max_intrinsic_exposure": 45780.0,
+   "max_old_itm_pct": 0.3207,
+   "deep_itm_gt10pct_after_roll": [
+    {
+     "chain": 16,
+     "day": "2025-05-09",
+     "spot": 298.260009765625,
+     "new_k": 267.5,
+     "pct": 0.115,
+     "exposure": 15380.0
+    },
+    {
+     "chain": 17,
+     "day": "2025-05-09",
+     "spot": 298.260009765625,
+     "new_k": 265.0,
+     "pct": 0.1255,
+     "exposure": 16630.0
+    },
+    {
+     "chain": 16,
+     "day": "2025-05-16",
+     "spot": 349.9800109863281,
+     "new_k": 267.5,
+     "pct": 0.3083,
+     "exposure": 41240.0
+    },
+    {
+     "chain": 17,
+     "day": "2025-05-16",
+     "spot": 349.9800109863281,
+     "new_k": 265.0,
+     "pct": 0.3207,
+     "exposure": 42490.0
+    },
+    {
+     "chain": 30,
+     "day": "2025-09-12",
+     "spot": 395.94000244140625,
+     "new_k": 350.0,
+     "pct": 0.1313,
+     "exposure": 22970.0
+    },
+    {
+     "chain": 30,
+     "day": "2025-09-19",
+     "spot": 426.07000732421875,
+     "new_k": 350.0,
+     "pct": 0.2173,
+     "exposure": 38035.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-09-19",
+     "spot": 426.07000732421875,
+     "new_k": 365.0,
+     "pct": 0.1673,
+     "exposure": 30535.0
+    },
+    {
+     "chain": 30,
+     "day": "2025-09-26",
+     "spot": 440.3999938964844,
+     "new_k": 350.0,
+     "pct": 0.2583,
+     "exposure": 45200.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-09-26",
+     "spot": 440.3999938964844,
+     "new_k": 365.0,
+     "pct": 0.2066,
+     "exposure": 37700.0
+    },
+    {
+     "chain": 30,
+     "day": "2025-10-03",
+     "spot": 429.8299865722656,
+     "new_k": 350.0,
+     "pct": 0.2281,
+     "exposure": 39915.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-10-03",
+     "spot": 429.8299865722656,
+     "new_k": 365.0,
+     "pct": 0.1776,
+     "exposure": 32415.0
+    },
+    {
+     "chain": 30,
+     "day": "2025-10-10",
+     "spot": 413.489990234375,
+     "new_k": 350.0,
+     "pct": 0.1814,
+     "exposure": 31745.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-10-10",
+     "spot": 413.489990234375,
+     "new_k": 365.0,
+     "pct": 0.1328,
+     "exposure": 24245.0
+    },
+    {
+     "chain": 30,
+     "day": "2025-10-17",
+     "spot": 439.30999755859375,
+     "new_k": 350.0,
+     "pct": 0.2552,
+     "exposure": 44655.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-10-17",
+     "spot": 439.30999755859375,
+     "new_k": 365.0,
+     "pct": 0.2036,
+     "exposure": 37155.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-10-24",
+     "spot": 433.7200012207031,
+     "new_k": 365.0,
+     "pct": 0.1883,
+     "exposure": 34360.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-10-31",
+     "spot": 456.55999755859375,
+     "new_k": 365.0,
+     "pct": 0.2508,
+     "exposure": 45780.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-11-07",
+     "spot": 429.5199890136719,
+     "new_k": 365.0,
+     "pct": 0.1768,
+     "exposure": 32260.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-11-14",
+     "spot": 404.3500061035156,
+     "new_k": 365.0,
+     "pct": 0.1078,
+     "exposure": 19675.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-11-28",
+     "spot": 430.1700134277344,
+     "new_k": 367.5,
+     "pct": 0.1705,
+     "exposure": 31335.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-12-05",
+     "spot": 455.0,
+     "new_k": 367.5,
+     "pct": 0.2381,
+     "exposure": 43750.0
+    },
+    {
+     "chain": 31,
+     "day": "2025-12-12",
+     "spot": 458.96,
+     "new_k": 367.5,
+     "pct": 0.2489,
+     "exposure": 45730.0
+    },
+    {
+     "chain": 51,
+     "day": "2026-05-29",
+     "spot": 435.79,
+     "new_k": 390.0,
+     "pct": 0.1174,
+     "exposure": 22895.0
+    },
+    {
+     "chain": 60,
+     "day": "2026-08-21",
+     "spot": 362.86,
+     "new_k": 325.0,
+     "pct": 0.1165,
+     "exposure": 18930.0
+    },
+    {
+     "chain": 60,
+     "day": "2026-09-11",
+     "spot": 365.44,
+     "new_k": 325.0,
+     "pct": 0.1244,
+     "exposure": 20220.0
+    },
+    {
+     "chain": 60,
+     "day": "2026-09-18",
+     "spot": 364.27,
+     "new_k": 325.0,
+     "pct": 0.1208,
+     "exposure": 19635.0
+    }
+   ],
+   "open_at_end": [
+    {
+     "chain": 71,
+     "strike": 382.5,
+     "expiry": "2026-12-11",
+     "spot": 349.02,
+     "itm_pct": 0,
+     "rolls": 1
+    },
+    {
+     "chain": 72,
+     "strike": 440.0,
+     "expiry": "2026-12-11",
+     "spot": 349.02,
+     "itm_pct": 0,
+     "rolls": 0
+    }
+   ]
+  },
+  "roll_events": [
+   {
+    "chain": 5,
+    "roll_day": "2025-01-17",
+    "roll_no": 1,
+    "old_strike": 410.0,
+    "old_ask": 19.9,
+    "spot_close": 426.5,
+    "old_itm_pct": 0.0402,
+    "new_expiry": "2025-01-24",
+    "new_strike": 417.5,
+    "new_bid": 20.45,
+    "new_ask": 20.8,
+    "credit_per_sh": 1.025,
+    "weeks": 1,
+    "net_credit_after_fees": 505.59,
+    "still_itm": true,
+    "still_itm_pct": 0.0216,
+    "intrinsic_exposure": 4500.0,
+    "wide": false
+   },
+   {
+    "chain": 14,
+    "roll_day": "2025-03-28",
+    "roll_no": 1,
+    "old_strike": 242.5,
+    "old_ask": 22.75,
+    "spot_close": 263.54998779296875,
+    "old_itm_pct": 0.0868,
+    "new_expiry": "2025-04-04",
+    "new_strike": 247.5,
+    "new_bid": 22.3,
+    "new_ask": 22.5,
+    "credit_per_sh": 0.825,
+    "weeks": 1,
+    "net_credit_after_fees": 405.56,
+    "still_itm": true,
+    "still_itm_pct": 0.0648,
+    "intrinsic_exposure": 8025.0,
+    "wide": false
+   },
+   {
+    "chain": 16,
+    "roll_day": "2025-04-17",
+    "roll_no": 1,
+    "old_strike": 237.5,
+    "old_ask": 4.5,
+    "spot_close": 241.3699951171875,
+    "old_itm_pct": 0.0163,
+    "new_expiry": "2025-04-25",
+    "new_strike": 262.5,
+    "new_bid": 4.55,
+    "new_ask": 4.7,
+    "credit_per_sh": 0.375,
+    "weeks": 1,
+    "net_credit_after_fees": 180.81,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 16,
+    "roll_day": "2025-04-25",
+    "roll_no": 2,
+    "old_strike": 262.5,
+    "old_ask": 24.4,
+    "spot_close": 284.95001220703125,
+    "old_itm_pct": 0.0855,
+    "new_expiry": "2025-05-02",
+    "new_strike": 265.0,
+    "new_bid": 24.05,
+    "new_ask": 24.45,
+    "credit_per_sh": 0.9,
+    "weeks": 1,
+    "net_credit_after_fees": 443.04,
+    "still_itm": true,
+    "still_itm_pct": 0.0753,
+    "intrinsic_exposure": 9975.0,
+    "wide": false
+   },
+   {
+    "chain": 17,
+    "roll_day": "2025-04-25",
+    "roll_no": 1,
+    "old_strike": 260.0,
+    "old_ask": 26.75,
+    "spot_close": 284.95001220703125,
+    "old_itm_pct": 0.096,
+    "new_expiry": "2025-05-02",
+    "new_strike": 262.5,
+    "new_bid": 25.95,
+    "new_ask": 26.5,
+    "credit_per_sh": 0.3,
+    "weeks": 1,
+    "net_credit_after_fees": 143.01,
+    "still_itm": true,
+    "still_itm_pct": 0.0855,
+    "intrinsic_exposure": 11225.0,
+    "wide": false
+   },
+   {
+    "chain": 16,
+    "roll_day": "2025-05-02",
+    "roll_no": 3,
+    "old_strike": 265.0,
+    "old_ask": 23.95,
+    "spot_close": 287.2099914550781,
+    "old_itm_pct": 0.0838,
+    "new_expiry": "2025-05-09",
+    "new_strike": 267.5,
+    "new_bid": 22.45,
+    "new_ask": 23.3,
+    "credit_per_sh": 0.625,
+    "weeks": 1,
+    "net_credit_after_fees": 305.55,
+    "still_itm": true,
+    "still_itm_pct": 0.0737,
+    "intrinsic_exposure": 9855.0,
+    "wide": false
+   },
+   {
+    "chain": 17,
+    "roll_day": "2025-05-02",
+    "roll_no": 2,
+    "old_strike": 262.5,
+    "old_ask": 25.6,
+    "spot_close": 287.2099914550781,
+    "old_itm_pct": 0.0941,
+    "new_expiry": "2025-05-09",
+    "new_strike": 265.0,
+    "new_bid": 24.75,
+    "new_ask": 25.35,
+    "credit_per_sh": 0.05,
+    "weeks": 1,
+    "net_credit_after_fees": 18.02,
+    "still_itm": true,
+    "still_itm_pct": 0.0838,
+    "intrinsic_exposure": 11105.0,
+    "wide": false
+   },
+   {
+    "chain": 16,
+    "roll_day": "2025-05-09",
+    "roll_no": 4,
+    "old_strike": 267.5,
+    "old_ask": 33.15,
+    "spot_close": 298.260009765625,
+    "old_itm_pct": 0.115,
+    "new_expiry": "2025-05-16",
+    "new_strike": 267.5,
+    "new_bid": 33.0,
+    "new_ask": 33.9,
+    "credit_per_sh": 1.8,
+    "weeks": 1,
+    "net_credit_after_fees": 892.91,
+    "still_itm": true,
+    "still_itm_pct": 0.115,
+    "intrinsic_exposure": 15380.0,
+    "wide": false
+   },
+   {
+    "chain": 17,
+    "roll_day": "2025-05-09",
+    "roll_no": 3,
+    "old_strike": 265.0,
+    "old_ask": 35.65,
+    "spot_close": 298.260009765625,
+    "old_itm_pct": 0.1255,
+    "new_expiry": "2025-05-16",
+    "new_strike": 265.0,
+    "new_bid": 35.2,
+    "new_ask": 36.05,
+    "credit_per_sh": 1.3,
+    "weeks": 1,
+    "net_credit_after_fees": 642.88,
+    "still_itm": true,
+    "still_itm_pct": 0.1255,
+    "intrinsic_exposure": 16630.0,
+    "wide": false
+   },
+   {
+    "chain": 16,
+    "roll_day": "2025-05-16",
+    "roll_no": 5,
+    "old_strike": 267.5,
+    "old_ask": 85.0,
+    "spot_close": 349.9800109863281,
+    "old_itm_pct": 0.3083,
+    "new_expiry": "2025-05-23",
+    "new_strike": 267.5,
+    "new_bid": 81.05,
+    "new_ask": 83.05,
+    "credit_per_sh": 0.725,
+    "weeks": 1,
+    "net_credit_after_fees": 354.73,
+    "still_itm": true,
+    "still_itm_pct": 0.3083,
+    "intrinsic_exposure": 41240.0,
+    "wide": false
+   },
+   {
+    "chain": 17,
+    "roll_day": "2025-05-16",
+    "roll_no": 4,
+    "old_strike": 265.0,
+    "old_ask": 87.7,
+    "spot_close": 349.9800109863281,
+    "old_itm_pct": 0.3207,
+    "new_expiry": "2025-05-23",
+    "new_strike": 265.0,
+    "new_bid": 84.25,
+    "new_ask": 84.95,
+    "credit_per_sh": 0.425,
+    "weeks": 1,
+    "net_credit_after_fees": 204.7,
+    "still_itm": true,
+    "still_itm_pct": 0.3207,
+    "intrinsic_exposure": 42490.0,
+    "wide": false
+   },
+   {
+    "chain": 24,
+    "roll_day": "2025-07-18",
+    "roll_no": 1,
+    "old_strike": 310.0,
+    "old_ask": 19.7,
+    "spot_close": 329.6499938964844,
+    "old_itm_pct": 0.0634,
+    "new_expiry": "2025-07-25",
+    "new_strike": 315.0,
+    "new_bid": 20.6,
+    "new_ask": 20.85,
+    "credit_per_sh": 1.475,
+    "weeks": 1,
+    "net_credit_after_fees": 730.58,
+    "still_itm": true,
+    "still_itm_pct": 0.0465,
+    "intrinsic_exposure": 7325.0,
+    "wide": false
+   },
+   {
+    "chain": 24,
+    "roll_day": "2025-07-25",
+    "roll_no": 2,
+    "old_strike": 315.0,
+    "old_ask": 1.66,
+    "spot_close": 316.05999755859375,
+    "old_itm_pct": 0.0034,
+    "new_expiry": "2025-08-01",
+    "new_strike": 340.0,
+    "new_bid": 1.68,
+    "new_ask": 1.7,
+    "credit_per_sh": 0.06,
+    "weeks": 1,
+    "net_credit_after_fees": 23.35,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 27,
+    "roll_day": "2025-08-15",
+    "roll_no": 1,
+    "old_strike": 325.0,
+    "old_ask": 4.5,
+    "spot_close": 330.55999755859375,
+    "old_itm_pct": 0.0171,
+    "new_expiry": "2025-08-22",
+    "new_strike": 337.5,
+    "new_bid": 4.3,
+    "new_ask": 4.4,
+    "credit_per_sh": 0.3,
+    "weeks": 1,
+    "net_credit_after_fees": 143.31,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 27,
+    "roll_day": "2025-08-22",
+    "roll_no": 2,
+    "old_strike": 337.5,
+    "old_ask": 1.89,
+    "spot_close": 340.010009765625,
+    "old_itm_pct": 0.0074,
+    "new_expiry": "2025-08-29",
+    "new_strike": 360.0,
+    "new_bid": 1.93,
+    "new_ask": 2.0,
+    "credit_per_sh": 0.245,
+    "weeks": 1,
+    "net_credit_after_fees": 115.85,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 30,
+    "roll_day": "2025-09-12",
+    "roll_no": 1,
+    "old_strike": 350.0,
+    "old_ask": 46.55,
+    "spot_close": 395.94000244140625,
+    "old_itm_pct": 0.1313,
+    "new_expiry": "2025-09-19",
+    "new_strike": 350.0,
+    "new_bid": 46.7,
+    "new_ask": 48.0,
+    "credit_per_sh": 1.3,
+    "weeks": 1,
+    "net_credit_after_fees": 642.71,
+    "still_itm": true,
+    "still_itm_pct": 0.1313,
+    "intrinsic_exposure": 22970.0,
+    "wide": false
+   },
+   {
+    "chain": 30,
+    "roll_day": "2025-09-19",
+    "roll_no": 2,
+    "old_strike": 350.0,
+    "old_ask": 77.0,
+    "spot_close": 426.07000732421875,
+    "old_itm_pct": 0.2173,
+    "new_expiry": "2025-09-26",
+    "new_strike": 350.0,
+    "new_bid": 76.45,
+    "new_ask": 79.0,
+    "credit_per_sh": 1.65,
+    "weeks": 1,
+    "net_credit_after_fees": 817.29,
+    "still_itm": true,
+    "still_itm_pct": 0.2173,
+    "intrinsic_exposure": 38035.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-09-19",
+    "roll_no": 1,
+    "old_strike": 365.0,
+    "old_ask": 62.9,
+    "spot_close": 426.07000732421875,
+    "old_itm_pct": 0.1673,
+    "new_expiry": "2025-09-26",
+    "new_strike": 365.0,
+    "new_bid": 61.2,
+    "new_ask": 64.3,
+    "credit_per_sh": 1.2,
+    "weeks": 1,
+    "net_credit_after_fees": 592.5,
+    "still_itm": true,
+    "still_itm_pct": 0.1673,
+    "intrinsic_exposure": 30535.0,
+    "wide": false
+   },
+   {
+    "chain": 30,
+    "roll_day": "2025-09-26",
+    "roll_no": 3,
+    "old_strike": 350.0,
+    "old_ask": 92.65,
+    "spot_close": 440.3999938964844,
+    "old_itm_pct": 0.2583,
+    "new_expiry": "2025-10-03",
+    "new_strike": 350.0,
+    "new_bid": 89.85,
+    "new_ask": 91.15,
+    "credit_per_sh": 1.3,
+    "weeks": 1,
+    "net_credit_after_fees": 642.11,
+    "still_itm": true,
+    "still_itm_pct": 0.2583,
+    "intrinsic_exposure": 45200.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-09-26",
+    "roll_no": 2,
+    "old_strike": 365.0,
+    "old_ask": 76.75,
+    "spot_close": 440.3999938964844,
+    "old_itm_pct": 0.2066,
+    "new_expiry": "2025-10-03",
+    "new_strike": 365.0,
+    "new_bid": 75.1,
+    "new_ask": 76.45,
+    "credit_per_sh": 1.05,
+    "weeks": 1,
+    "net_credit_after_fees": 517.32,
+    "still_itm": true,
+    "still_itm_pct": 0.2066,
+    "intrinsic_exposure": 37700.0,
+    "wide": false
+   },
+   {
+    "chain": 30,
+    "roll_day": "2025-10-03",
+    "roll_no": 4,
+    "old_strike": 350.0,
+    "old_ask": 81.05,
+    "spot_close": 429.8299865722656,
+    "old_itm_pct": 0.2281,
+    "new_expiry": "2025-10-10",
+    "new_strike": 350.0,
+    "new_bid": 79.0,
+    "new_ask": 80.25,
+    "credit_per_sh": 0.825,
+    "weeks": 1,
+    "net_credit_after_fees": 404.77,
+    "still_itm": true,
+    "still_itm_pct": 0.2281,
+    "intrinsic_exposure": 39915.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-10-03",
+    "roll_no": 3,
+    "old_strike": 365.0,
+    "old_ask": 65.45,
+    "spot_close": 429.8299865722656,
+    "old_itm_pct": 0.1776,
+    "new_expiry": "2025-10-10",
+    "new_strike": 365.0,
+    "new_bid": 64.25,
+    "new_ask": 65.4,
+    "credit_per_sh": 1.4,
+    "weeks": 1,
+    "net_credit_after_fees": 692.47,
+    "still_itm": true,
+    "still_itm_pct": 0.1776,
+    "intrinsic_exposure": 32415.0,
+    "wide": false
+   },
+   {
+    "chain": 30,
+    "roll_day": "2025-10-10",
+    "roll_no": 5,
+    "old_strike": 350.0,
+    "old_ask": 67.65,
+    "spot_close": 413.489990234375,
+    "old_itm_pct": 0.1814,
+    "new_expiry": "2025-10-17",
+    "new_strike": 350.0,
+    "new_bid": 63.95,
+    "new_ask": 65.4,
+    "credit_per_sh": 0.575,
+    "weeks": 1,
+    "net_credit_after_fees": 279.97,
+    "still_itm": true,
+    "still_itm_pct": 0.1814,
+    "intrinsic_exposure": 31745.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-10-10",
+    "roll_no": 4,
+    "old_strike": 365.0,
+    "old_ask": 49.9,
+    "spot_close": 413.489990234375,
+    "old_itm_pct": 0.1328,
+    "new_expiry": "2025-10-17",
+    "new_strike": 365.0,
+    "new_bid": 49.6,
+    "new_ask": 51.1,
+    "credit_per_sh": 2.0,
+    "weeks": 1,
+    "net_credit_after_fees": 992.67,
+    "still_itm": true,
+    "still_itm_pct": 0.1328,
+    "intrinsic_exposure": 24245.0,
+    "wide": false
+   },
+   {
+    "chain": 30,
+    "roll_day": "2025-10-17",
+    "roll_no": 6,
+    "old_strike": 350.0,
+    "old_ask": 89.5,
+    "spot_close": 439.30999755859375,
+    "old_itm_pct": 0.2552,
+    "new_expiry": "2025-10-24",
+    "new_strike": 350.0,
+    "new_bid": 89.1,
+    "new_ask": 90.65,
+    "credit_per_sh": 1.725,
+    "weeks": 1,
+    "net_credit_after_fees": 854.62,
+    "still_itm": true,
+    "still_itm_pct": 0.2552,
+    "intrinsic_exposure": 44655.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-10-17",
+    "roll_no": 5,
+    "old_strike": 365.0,
+    "old_ask": 77.6,
+    "spot_close": 439.30999755859375,
+    "old_itm_pct": 0.2036,
+    "new_expiry": "2025-10-24",
+    "new_strike": 365.0,
+    "new_bid": 75.0,
+    "new_ask": 76.3,
+    "credit_per_sh": 1.775,
+    "weeks": 1,
+    "net_credit_after_fees": 879.82,
+    "still_itm": true,
+    "still_itm_pct": 0.2036,
+    "intrinsic_exposure": 37155.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-10-24",
+    "roll_no": 6,
+    "old_strike": 365.0,
+    "old_ask": 69.95,
+    "spot_close": 433.7200012207031,
+    "old_itm_pct": 0.1883,
+    "new_expiry": "2025-10-31",
+    "new_strike": 365.0,
+    "new_bid": 66.8,
+    "new_ask": 68.35,
+    "credit_per_sh": 1.425,
+    "weeks": 1,
+    "net_credit_after_fees": 704.93,
+    "still_itm": true,
+    "still_itm_pct": 0.1883,
+    "intrinsic_exposure": 34360.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-10-31",
+    "roll_no": 7,
+    "old_strike": 365.0,
+    "old_ask": 93.4,
+    "spot_close": 456.55999755859375,
+    "old_itm_pct": 0.2508,
+    "new_expiry": "2025-11-07",
+    "new_strike": 365.0,
+    "new_bid": 90.65,
+    "new_ask": 92.35,
+    "credit_per_sh": 1.525,
+    "weeks": 1,
+    "net_credit_after_fees": 754.6,
+    "still_itm": true,
+    "still_itm_pct": 0.2508,
+    "intrinsic_exposure": 45780.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-11-07",
+    "roll_no": 8,
+    "old_strike": 365.0,
+    "old_ask": 67.7,
+    "spot_close": 429.5199890136719,
+    "old_itm_pct": 0.1768,
+    "new_expiry": "2025-11-14",
+    "new_strike": 365.0,
+    "new_bid": 64.1,
+    "new_ask": 64.6,
+    "credit_per_sh": 0.5,
+    "weeks": 1,
+    "net_credit_after_fees": 242.48,
+    "still_itm": true,
+    "still_itm_pct": 0.1768,
+    "intrinsic_exposure": 32260.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-11-14",
+    "roll_no": 9,
+    "old_strike": 365.0,
+    "old_ask": 40.05,
+    "spot_close": 404.3500061035156,
+    "old_itm_pct": 0.1078,
+    "new_expiry": "2025-11-21",
+    "new_strike": 365.0,
+    "new_bid": 41.0,
+    "new_ask": 41.8,
+    "credit_per_sh": 1.95,
+    "weeks": 1,
+    "net_credit_after_fees": 967.8,
+    "still_itm": true,
+    "still_itm_pct": 0.1078,
+    "intrinsic_exposure": 19675.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-11-21",
+    "roll_no": 10,
+    "old_strike": 365.0,
+    "old_ask": 27.85,
+    "spot_close": 391.0899963378906,
+    "old_itm_pct": 0.0715,
+    "new_expiry": "2025-11-28",
+    "new_strike": 367.5,
+    "new_bid": 27.2,
+    "new_ask": 29.35,
+    "credit_per_sh": 1.025,
+    "weeks": 1,
+    "net_credit_after_fees": 505.48,
+    "still_itm": true,
+    "still_itm_pct": 0.0642,
+    "intrinsic_exposure": 11795.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-11-28",
+    "roll_no": 11,
+    "old_strike": 367.5,
+    "old_ask": 64.85,
+    "spot_close": 430.1700134277344,
+    "old_itm_pct": 0.1705,
+    "new_expiry": "2025-12-05",
+    "new_strike": 367.5,
+    "new_bid": 62.2,
+    "new_ask": 64.65,
+    "credit_per_sh": 1.0,
+    "weeks": 1,
+    "net_credit_after_fees": 492.49,
+    "still_itm": true,
+    "still_itm_pct": 0.1705,
+    "intrinsic_exposure": 31335.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-12-05",
+    "roll_no": 12,
+    "old_strike": 367.5,
+    "old_ask": 91.4,
+    "spot_close": 455.0,
+    "old_itm_pct": 0.2381,
+    "new_expiry": "2025-12-12",
+    "new_strike": 367.5,
+    "new_bid": 87.0,
+    "new_ask": 90.0,
+    "credit_per_sh": 1.125,
+    "weeks": 1,
+    "net_credit_after_fees": 554.64,
+    "still_itm": true,
+    "still_itm_pct": 0.2381,
+    "intrinsic_exposure": 43750.0,
+    "wide": false
+   },
+   {
+    "chain": 34,
+    "roll_day": "2025-12-05",
+    "roll_no": 1,
+    "old_strike": 440.0,
+    "old_ask": 15.1,
+    "spot_close": 455.0,
+    "old_itm_pct": 0.0341,
+    "new_expiry": "2025-12-12",
+    "new_strike": 447.5,
+    "new_bid": 14.75,
+    "new_ask": 15.05,
+    "credit_per_sh": 0.075,
+    "weeks": 1,
+    "net_credit_after_fees": 30.67,
+    "still_itm": true,
+    "still_itm_pct": 0.0168,
+    "intrinsic_exposure": 3750.0,
+    "wide": false
+   },
+   {
+    "chain": 31,
+    "roll_day": "2025-12-12",
+    "roll_no": 13,
+    "old_strike": 367.5,
+    "old_ask": 93.6,
+    "spot_close": 458.96,
+    "old_itm_pct": 0.2489,
+    "new_expiry": "2025-12-19",
+    "new_strike": 367.5,
+    "new_bid": 89.7,
+    "new_ask": 93.1,
+    "credit_per_sh": 1.3,
+    "weeks": 1,
+    "net_credit_after_fees": 642.1,
+    "still_itm": true,
+    "still_itm_pct": 0.2489,
+    "intrinsic_exposure": 45730.0,
+    "wide": false
+   },
+   {
+    "chain": 34,
+    "roll_day": "2025-12-12",
+    "roll_no": 2,
+    "old_strike": 447.5,
+    "old_ask": 11.2,
+    "spot_close": 458.96,
+    "old_itm_pct": 0.0256,
+    "new_expiry": "2025-12-19",
+    "new_strike": 457.5,
+    "new_bid": 11.65,
+    "new_ask": 11.9,
+    "credit_per_sh": 1.0,
+    "weeks": 1,
+    "net_credit_after_fees": 493.21,
+    "still_itm": true,
+    "still_itm_pct": 0.0032,
+    "intrinsic_exposure": 730.0,
+    "wide": false
+   },
+   {
+    "chain": 34,
+    "roll_day": "2025-12-19",
+    "roll_no": 3,
+    "old_strike": 457.5,
+    "old_ask": 25.6,
+    "spot_close": 481.2,
+    "old_itm_pct": 0.0518,
+    "new_expiry": "2025-12-26",
+    "new_strike": 460.0,
+    "new_bid": 25.25,
+    "new_ask": 26.0,
+    "credit_per_sh": 0.5,
+    "weeks": 1,
+    "net_credit_after_fees": 243.02,
+    "still_itm": true,
+    "still_itm_pct": 0.0461,
+    "intrinsic_exposure": 10600.0,
+    "wide": false
+   },
+   {
+    "chain": 34,
+    "roll_day": "2025-12-26",
+    "roll_no": 4,
+    "old_strike": 460.0,
+    "old_ask": 16.5,
+    "spot_close": 475.19,
+    "old_itm_pct": 0.033,
+    "new_expiry": "2026-01-02",
+    "new_strike": 465.0,
+    "new_bid": 16.35,
+    "new_ask": 16.75,
+    "credit_per_sh": 0.4,
+    "weeks": 1,
+    "net_credit_after_fees": 193.14,
+    "still_itm": true,
+    "still_itm_pct": 0.0219,
+    "intrinsic_exposure": 5095.0,
+    "wide": false
+   },
+   {
+    "chain": 49,
+    "roll_day": "2026-04-17",
+    "roll_no": 1,
+    "old_strike": 372.5,
+    "old_ask": 28.65,
+    "spot_close": 400.62,
+    "old_itm_pct": 0.0755,
+    "new_expiry": "2026-04-24",
+    "new_strike": 375.0,
+    "new_bid": 29.2,
+    "new_ask": 29.95,
+    "credit_per_sh": 1.3,
+    "weeks": 1,
+    "net_credit_after_fees": 642.96,
+    "still_itm": true,
+    "still_itm_pct": 0.0683,
+    "intrinsic_exposure": 12810.0,
+    "wide": false
+   },
+   {
+    "chain": 49,
+    "roll_day": "2026-04-24",
+    "roll_no": 2,
+    "old_strike": 375.0,
+    "old_ask": 2.89,
+    "spot_close": 376.3,
+    "old_itm_pct": 0.0035,
+    "new_expiry": "2026-05-01",
+    "new_strike": 397.5,
+    "new_bid": 2.67,
+    "new_ask": 2.76,
+    "credit_per_sh": 0.06,
+    "weeks": 1,
+    "net_credit_after_fees": 23.33,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 51,
+    "roll_day": "2026-05-08",
+    "roll_no": 1,
+    "old_strike": 390.0,
+    "old_ask": 36.6,
+    "spot_close": 428.35,
+    "old_itm_pct": 0.0983,
+    "new_expiry": "2026-05-15",
+    "new_strike": 390.0,
+    "new_bid": 37.1,
+    "new_ask": 37.95,
+    "credit_per_sh": 1.475,
+    "weeks": 1,
+    "net_credit_after_fees": 730.35,
+    "still_itm": true,
+    "still_itm_pct": 0.0983,
+    "intrinsic_exposure": 19175.0,
+    "wide": false
+   },
+   {
+    "chain": 51,
+    "roll_day": "2026-05-15",
+    "roll_no": 2,
+    "old_strike": 390.0,
+    "old_ask": 33.25,
+    "spot_close": 422.24,
+    "old_itm_pct": 0.0827,
+    "new_expiry": "2026-05-22",
+    "new_strike": 390.0,
+    "new_bid": 33.7,
+    "new_ask": 35.35,
+    "credit_per_sh": 2.025,
+    "weeks": 1,
+    "net_credit_after_fees": 1005.39,
+    "still_itm": true,
+    "still_itm_pct": 0.0827,
+    "intrinsic_exposure": 16120.0,
+    "wide": false
+   },
+   {
+    "chain": 52,
+    "roll_day": "2026-05-15",
+    "roll_no": 1,
+    "old_strike": 407.5,
+    "old_ask": 15.9,
+    "spot_close": 422.24,
+    "old_itm_pct": 0.0362,
+    "new_expiry": "2026-05-22",
+    "new_strike": 412.5,
+    "new_bid": 16.1,
+    "new_ask": 16.65,
+    "credit_per_sh": 0.9,
+    "weeks": 1,
+    "net_credit_after_fees": 443.14,
+    "still_itm": true,
+    "still_itm_pct": 0.0236,
+    "intrinsic_exposure": 4870.0,
+    "wide": false
+   },
+   {
+    "chain": 51,
+    "roll_day": "2026-05-22",
+    "roll_no": 3,
+    "old_strike": 390.0,
+    "old_ask": 35.7,
+    "spot_close": 426.01,
+    "old_itm_pct": 0.0923,
+    "new_expiry": "2026-05-29",
+    "new_strike": 390.0,
+    "new_bid": 34.85,
+    "new_ask": 35.65,
+    "credit_per_sh": 0.55,
+    "weeks": 1,
+    "net_credit_after_fees": 267.88,
+    "still_itm": true,
+    "still_itm_pct": 0.0923,
+    "intrinsic_exposure": 18005.0,
+    "wide": false
+   },
+   {
+    "chain": 52,
+    "roll_day": "2026-05-22",
+    "roll_no": 2,
+    "old_strike": 412.5,
+    "old_ask": 12.35,
+    "spot_close": 426.01,
+    "old_itm_pct": 0.0328,
+    "new_expiry": "2026-05-29",
+    "new_strike": 417.5,
+    "new_bid": 12.75,
+    "new_ask": 13.0,
+    "credit_per_sh": 1.075,
+    "weeks": 1,
+    "net_credit_after_fees": 530.69,
+    "still_itm": true,
+    "still_itm_pct": 0.0204,
+    "intrinsic_exposure": 4255.0,
+    "wide": false
+   },
+   {
+    "chain": 51,
+    "roll_day": "2026-05-29",
+    "roll_no": 4,
+    "old_strike": 390.0,
+    "old_ask": 47.3,
+    "spot_close": 435.79,
+    "old_itm_pct": 0.1174,
+    "new_expiry": "2026-06-05",
+    "new_strike": 390.0,
+    "new_bid": 45.9,
+    "new_ask": 47.2,
+    "credit_per_sh": 0.75,
+    "weeks": 1,
+    "net_credit_after_fees": 367.73,
+    "still_itm": true,
+    "still_itm_pct": 0.1174,
+    "intrinsic_exposure": 22895.0,
+    "wide": false
+   },
+   {
+    "chain": 52,
+    "roll_day": "2026-05-29",
+    "roll_no": 3,
+    "old_strike": 417.5,
+    "old_ask": 19.55,
+    "spot_close": 435.79,
+    "old_itm_pct": 0.0438,
+    "new_expiry": "2026-06-05",
+    "new_strike": 420.0,
+    "new_bid": 19.15,
+    "new_ask": 19.8,
+    "credit_per_sh": 1.175,
+    "weeks": 1,
+    "net_credit_after_fees": 580.6,
+    "still_itm": true,
+    "still_itm_pct": 0.0376,
+    "intrinsic_exposure": 7895.0,
+    "wide": false
+   },
+   {
+    "chain": 51,
+    "roll_day": "2026-06-05",
+    "roll_no": 5,
+    "old_strike": 390.0,
+    "old_ask": 2.75,
+    "spot_close": 391.0,
+    "old_itm_pct": 0.0026,
+    "new_expiry": "2026-06-12",
+    "new_strike": 425.0,
+    "new_bid": 2.49,
+    "new_ask": 2.6,
+    "credit_per_sh": 0.1,
+    "weeks": 1,
+    "net_credit_after_fees": 43.34,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-08-07",
+    "roll_no": 1,
+    "old_strike": 320.0,
+    "old_ask": 8.0,
+    "spot_close": 328.58,
+    "old_itm_pct": 0.0268,
+    "new_expiry": "2026-08-14",
+    "new_strike": 325.0,
+    "new_bid": 8.35,
+    "new_ask": 8.95,
+    "credit_per_sh": 0.85,
+    "weeks": 1,
+    "net_credit_after_fees": 418.25,
+    "still_itm": true,
+    "still_itm_pct": 0.011,
+    "intrinsic_exposure": 1790.0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-08-14",
+    "roll_no": 2,
+    "old_strike": 325.0,
+    "old_ask": 17.55,
+    "spot_close": 342.27,
+    "old_itm_pct": 0.0531,
+    "new_expiry": "2026-08-21",
+    "new_strike": 325.0,
+    "new_bid": 17.95,
+    "new_ask": 19.2,
+    "credit_per_sh": 1.675,
+    "weeks": 1,
+    "net_credit_after_fees": 830.61,
+    "still_itm": true,
+    "still_itm_pct": 0.0531,
+    "intrinsic_exposure": 8635.0,
+    "wide": false
+   },
+   {
+    "chain": 61,
+    "roll_day": "2026-08-14",
+    "roll_no": 1,
+    "old_strike": 337.5,
+    "old_ask": 4.9,
+    "spot_close": 342.27,
+    "old_itm_pct": 0.0141,
+    "new_expiry": "2026-08-21",
+    "new_strike": 347.5,
+    "new_bid": 4.65,
+    "new_ask": 4.9,
+    "credit_per_sh": 0.05,
+    "weeks": 1,
+    "net_credit_after_fees": 18.31,
+    "still_itm": false,
+    "still_itm_pct": 0,
+    "intrinsic_exposure": 0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-08-21",
+    "roll_no": 3,
+    "old_strike": 325.0,
+    "old_ask": 38.4,
+    "spot_close": 362.86,
+    "old_itm_pct": 0.1165,
+    "new_expiry": "2026-08-28",
+    "new_strike": 325.0,
+    "new_bid": 38.3,
+    "new_ask": 39.6,
+    "credit_per_sh": 0.825,
+    "weeks": 1,
+    "net_credit_after_fees": 405.33,
+    "still_itm": true,
+    "still_itm_pct": 0.1165,
+    "intrinsic_exposure": 18930.0,
+    "wide": false
+   },
+   {
+    "chain": 61,
+    "roll_day": "2026-08-21",
+    "roll_no": 2,
+    "old_strike": 347.5,
+    "old_ask": 15.75,
+    "spot_close": 362.86,
+    "old_itm_pct": 0.0442,
+    "new_expiry": "2026-08-28",
+    "new_strike": 350.0,
+    "new_bid": 16.45,
+    "new_ask": 16.75,
+    "credit_per_sh": 1.05,
+    "weeks": 1,
+    "net_credit_after_fees": 518.14,
+    "still_itm": true,
+    "still_itm_pct": 0.0367,
+    "intrinsic_exposure": 6430.0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-08-28",
+    "roll_no": 4,
+    "old_strike": 325.0,
+    "old_ask": 23.8,
+    "spot_close": 348.75,
+    "old_itm_pct": 0.0731,
+    "new_expiry": "2026-09-04",
+    "new_strike": 325.0,
+    "new_bid": 24.2,
+    "new_ask": 25.1,
+    "credit_per_sh": 1.325,
+    "weeks": 1,
+    "net_credit_after_fees": 655.53,
+    "still_itm": true,
+    "still_itm_pct": 0.0731,
+    "intrinsic_exposure": 11875.0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-09-04",
+    "roll_no": 5,
+    "old_strike": 325.0,
+    "old_ask": 30.6,
+    "spot_close": 354.08,
+    "old_itm_pct": 0.0895,
+    "new_expiry": "2026-09-11",
+    "new_strike": 325.0,
+    "new_bid": 30.4,
+    "new_ask": 31.25,
+    "credit_per_sh": 0.525,
+    "weeks": 1,
+    "net_credit_after_fees": 255.44,
+    "still_itm": true,
+    "still_itm_pct": 0.0895,
+    "intrinsic_exposure": 14540.0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-09-11",
+    "roll_no": 6,
+    "old_strike": 325.0,
+    "old_ask": 41.1,
+    "spot_close": 365.44,
+    "old_itm_pct": 0.1244,
+    "new_expiry": "2026-09-18",
+    "new_strike": 325.0,
+    "new_bid": 41.0,
+    "new_ask": 41.7,
+    "credit_per_sh": 1.2,
+    "weeks": 1,
+    "net_credit_after_fees": 592.8,
+    "still_itm": true,
+    "still_itm_pct": 0.1244,
+    "intrinsic_exposure": 20220.0,
+    "wide": false
+   },
+   {
+    "chain": 60,
+    "roll_day": "2026-09-18",
+    "roll_no": 7,
+    "old_strike": 325.0,
+    "old_ask": 41.0,
+    "spot_close": 364.27,
+    "old_itm_pct": 0.1208,
+    "new_expiry": "2026-09-25",
+    "new_strike": 325.0,
+    "new_bid": 38.35,
+    "new_ask": 43.55,
+    "credit_per_sh": 0.775,
+    "weeks": 1,
+    "net_credit_after_fees": 380.3,
+    "still_itm": true,
+    "still_itm_pct": 0.1208,
+    "intrinsic_exposure": 19635.0,
+    "wide": false
+   },
+   {
+    "chain": 64,
+    "roll_day": "2026-10-09",
+    "roll_no": 1,
+    "old_strike": 367.5,
+    "old_ask": 16.85,
+    "spot_close": 382.7,
+    "old_itm_pct": 0.0414,
+    "new_expiry": "2026-10-16",
+    "new_strike": 370.0,
+    "new_bid": 16.3,
+    "new_ask": 16.95,
+    "credit_per_sh": 0.4,
+    "weeks": 1,
+    "net_credit_after_fees": 193.14,
+    "still_itm": true,
+    "still_itm_pct": 0.0343,
+    "intrinsic_exposure": 6350.0,
+    "wide": false
+   },
+   {
+    "chain": 71,
+    "roll_day": "2026-12-04",
+    "roll_no": 1,
+    "old_strike": 380.0,
+    "old_ask": 31.35,
+    "spot_close": 410.65,
+    "old_itm_pct": 0.0807,
+    "new_expiry": "2026-12-11",
+    "new_strike": 382.5,
+    "new_bid": 29.35,
+    "new_ask": 33.25,
+    "credit_per_sh": 1.025,
+    "weeks": 1,
+    "net_credit_after_fees": 505.44,
+    "still_itm": true,
+    "still_itm_pct": 0.0736,
+    "intrinsic_exposure": 14075.0,
+    "wide": false
+   }
+  ]
+ }
+}
