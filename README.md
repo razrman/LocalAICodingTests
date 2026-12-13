@@ -33,6 +33,13 @@ harness/  Scripts to send prompts, extract code and check it
 results/  Summary tables across models and languages
 ```
 
+## Projects built during the tests
+
+Small apps written on the Mac while testing local models:
+
+- [chrome-word-replace/](chrome-word-replace/): Chrome/Brave (Manifest V3) extension that replaces up to 8 words with other words on the open page, keeping capitalization and page formatting, with a per-row match count. Load it unpacked from `chrome://extensions`.
+- [onscreen-keyboard/](onscreen-keyboard/): Electron on-screen keyboard for Windows, macOS and Linux that never steals focus. QWERTY + number row and a symbols layout, OS-aware Cmd/Ctrl Copy, Cut, Paste, Select All and Undo buttons, and a clipboard history dropdown with a Paste button per entry. See its README for the macOS Accessibility permission.
+
 ## Notes
 
 - Secrets such as API keys are never committed to this repo.

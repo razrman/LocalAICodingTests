@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Word Replace</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Word Replace</h1>
+  <div class="grid head"><span>#</span><span>Find</span><span>Replace with</span><span class="cnt" title="Substitutions on this page">Count</span></div>
+  <div id="rows"></div>
+
+  <label class="check"><input id="caseSensitive" type="checkbox"> Case-sensitive</label>
+  <label class="check"><input id="wholeWord" type="checkbox" checked> Whole word only</label>
+  <label class="check"><input id="preserveCase" type="checkbox" checked> Keep same case style</label>
+
+  <div class="row">
+    <button id="replaceNow">Replace on this page</button>
+    <button id="save">Save</button>
+    <span id="status" aria-live="polite"></span>
+  </div>
+  <p class="hint">Rows with a blank "Find" are skipped. If all are blank, the page's original text is restored. The count is the number of substitutions on this page.</p>
+  <script src="popup.js"></script>
+</body>
+</html>
