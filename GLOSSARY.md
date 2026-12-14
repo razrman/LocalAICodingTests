@@ -57,6 +57,19 @@ The test harness lives in `~/Projects/llm-test` on the Mac mini M5 Pro.
 | **np2** | One llama.cpp server with 2 parallel slots (`-np 2`), tested against running two separate Q38 servers at the same time. | `~/Projects/llm-test/dual27b/` |
 | **JanAPI** | Jan.ai Local API Server on the Mac, port 1337, API key required (key kept in secure storage, never in this repo). Reached over the VPN at `http://10.8.0.15:1337/v1`. | |
 
+## On-Screen Keyboard (`onscreen-keyboard/`)
+
+| Term | Meaning | Where / details |
+|---|---|---|
+| **EdPanel** | The built-in text editor in the bottom expansion bar (v1.2.0). Keys go into it while it's open in Active mode. Select All, Copy, Paste, Undo, Clear and Send. | `renderer/editor.js`, `src/editorModel.js` |
+| **EdActive** | The rule that opening EdPanel switches to Active mode and closing it puts back the previous mode, and that keys go to the editor only when it's open, in Active mode, not sending and not covered by the calculator. | `src/editorMode.js` |
+| **SugRail** | The horizontal word-suggestion carousel above the editor: 24 candidates, paged with the arrow buttons. | `renderer/editor.js` |
+| **GramRank** | Offline suggestion ranking: word frequency, bigrams, a second-order HMM part-of-speech tagger, verb→adverb collocations, subject–verb and a/an agreement. "The two dogs barked f" → fiercely, furiously, frantically, ferociously. | `src/predictor.js`, `src/collocations.js` |
+| **PhoneKey** | Soundex taken after a phonetic clean-up (ph→f, silent gh, silent final e, kn→n, ...), used for sound-alike fixes such as fone→phone and nite→night. | `phoneticKey()` in `src/predictor.js` |
+| **LexBuild** | The dev-time pipeline that builds `src/lexiconData.js` from SCOWL sizes 10–50 plus 68 public-domain Gutenberg books (the **osk-corpus**, `~/Projects/osk-corpus` on MacMini5, not committed), tagged with compromise. | `scripts/fetch-corpus.sh`, `scripts/build-lexicon.js` |
+| **HumanSend** | EdPanel's Send button. It refocuses the app that was in front before Active mode, switches to Typing mode and types the text one key at a time (40–150 ms gaps, pauses after spaces and punctuation). Esc or Stop cancels it. | `src/humanTyper.js`, `src/frontApp.js` |
+| **EdDemo** | The `OSK_EDITOR_DEMO=<folder>` verification run. It clicks on-screen keys, picks suggestions, uses Select All and Copy (plus Send when `OSK_EDITOR_DEMO_SEND=1`), and saves window captures. | `runEditorDemo()` in `main.js` |
+
 ## Machines
 
 | Term | Meaning | Where / details |
