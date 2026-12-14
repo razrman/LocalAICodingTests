@@ -63,7 +63,7 @@ The test harness lives in `~/Projects/llm-test` on the Mac mini M5 Pro.
 |---|---|---|
 | **EdPanel** | The built-in text editor in the bottom expansion bar (v1.2.0). Keys go into it while it's open in Active mode. Select All, Copy, Paste, Undo, Clear and Send. | `renderer/editor.js`, `src/editorModel.js` |
 | **EdActive** | The rule that opening EdPanel switches to Active mode and closing it puts back the previous mode, and that keys go to the editor only when it's open, in Active mode, not sending and not covered by the calculator. | `src/editorMode.js` |
-| **SugRail** | The horizontal word-suggestion carousel above the editor: 24 candidates, paged with the arrow buttons. | `renderer/editor.js` |
+| **SugRail** | The horizontal word-suggestion carousel above the editor: at most 5 candidates while a word is being typed, trimmed by a confidence cut-off; after a space, up to 3 strong next-word followers of the previous word, otherwise empty. | `renderer/editor.js` |
 | **GramRank** | Offline suggestion ranking: word frequency, bigrams, a second-order HMM part-of-speech tagger, verb→adverb collocations, subject–verb and a/an agreement. "The two dogs barked f" → fiercely, furiously, frantically, ferociously. | `src/predictor.js`, `src/collocations.js` |
 | **PhoneKey** | Soundex taken after a phonetic clean-up (ph→f, silent gh, silent final e, kn→n, ...), used for sound-alike fixes such as fone→phone and nite→night. | `phoneticKey()` in `src/predictor.js` |
 | **LexBuild** | The dev-time pipeline that builds `src/lexiconData.js` from SCOWL sizes 10–50 plus 68 public-domain Gutenberg books (the **osk-corpus**, `~/Projects/osk-corpus` on MacMini5, not committed), tagged with compromise. | `scripts/fetch-corpus.sh`, `scripts/build-lexicon.js` |
