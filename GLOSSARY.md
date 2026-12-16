@@ -71,6 +71,7 @@ The test harness lives in `~/Projects/llm-test` on the Mac mini M5 Pro.
 | **EdDemo** | The `OSK_EDITOR_DEMO=<folder>` verification run. It clicks on-screen keys, picks suggestions, uses Select All and Copy (plus Send when `OSK_EDITOR_DEMO_SEND=1`), and saves window captures. | `runEditorDemo()` in `main.js` |
 | **TypeTo** | The 1.2.4 on/off switch in the top bar labelled with the live target app, e.g. "Type to: TextEdit" or "Type to: Notepad". On = Typing mode (keys go to that window), off = Active mode (keyboard takes focus, orange outline). Shows "Type to: (no window)" when unknown. | `src/targetName.js`, `main.js` |
 | **LiveSug** | 1.2.4: with the editor closed, the suggestion strip follows the word typed into the other app; tapping a suggestion types the rest of the word plus a space through Send's safe path. | `src/typedWord.js`, `renderer/editor.js` |
+| **WinBuild Action** | The GitHub Actions workflow `build-windows.yml` in PointAndClickBoard that builds only the Windows x64 installer on a windows-latest runner (tests, then `npm run dist:win`). It saves the exe as a **workflow artifact**, a downloadable file kept with the run for 30 days and listed on the run's page under Actions. On a `v*` tag push it also attaches the exe to that release without replacing an existing one. The macOS DMG is still built on MacMini5. | `.github/workflows/build-windows.yml` |
 
 ## Machines
 
