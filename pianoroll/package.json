@@ -15,7 +15,8 @@
     "test:smoke": "npm run build && node scripts/smoke.js",
     "test:smoke:app": "node scripts/smoke.js --app dist/mac-arm64/Pianoroll.app",
     "icon": "electron scripts/make-icon.js",
-    "dist:mac": "npm run build && node scripts/fetch-soundfont.js && electron-builder --mac"
+    "dist:mac": "npm run build && node scripts/fetch-soundfont.js && electron-builder --mac",
+    "dist:win": "npm run build && node scripts/fetch-soundfont.js && node scripts/build-win.js"
   },
   "build": {
     "appId": "com.razrman.pianoroll",
@@ -78,7 +79,28 @@
         "role": "Viewer"
       }
     ],
-    "afterPack": "scripts/adhoc-sign.js"
+    "afterPack": "scripts/adhoc-sign.js",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.ico",
+      "artifactName": "Pianoroll-Setup-${version}-x64.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Pianoroll",
+      "uninstallDisplayName": "Pianoroll",
+      "artifactName": "Pianoroll-Setup-${version}-x64.exe"
+    }
   },
   "devDependencies": {
     "electron": "^42.11.16",

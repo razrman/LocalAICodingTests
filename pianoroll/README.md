@@ -48,6 +48,12 @@ npm run dist:mac
 
 This writes dist/mac-arm64/Pianoroll.app and dist/Pianoroll-1.0.0-arm64.dmg (Apple Silicon). The sample banks and the MIDI library are bundled inside the app. The app is ad-hoc signed (scripts/adhoc-sign.js): it asks for no privacy permissions, so a stable signing identity is not needed. Because it is not notarized, the first launch on another Mac needs right-click > Open. The icon is drawn by npm run icon.
 
+## Build the Windows installer
+
+`npm run dist:win` builds `dist/Pianoroll-Setup-1.0.0-x64.exe`, an NSIS installer for 64-bit Windows. It works on the Mac too, because electron-builder downloads its own NSIS tools. It fetches the sample banks first and bundles them, with the song library, so the installed app plays offline. The installer is unsigned.
+
+The GitHub Actions workflow `.github/workflows/build-pianoroll-windows.yml` builds the same exe on a `windows-latest` runner: `npm ci`, `npm test`, fetch the sample banks, `npm run dist:win`. It then checks the exe name and that all 129 sample banks are bundled, and saves the exe as a workflow artifact for 30 days. It runs when started by hand (workflow_dispatch), on pull requests that change `pianoroll/**` or the workflow, and when a `pianoroll-v*` tag is pushed. On a tag it attaches the exe to that tag's GitHub release without replacing an existing one, and the tag must match the version in `pianoroll/package.json` (for example `pianoroll-v1.0.0`). The macOS DMG is still built on the Mac.
+
 ## Layout
 
 ~~~
@@ -59,7 +65,7 @@ src/engine.js      the PianorollV2 player (port of the model's procedures)
 src/instruments.js General MIDI program names
 src/vendor/        GoNetLogo's sound.ts and soundfont.ts, unchanged (bundled with esbuild)
 assets/midi/       the song library and its manifests
-scripts/           renderer build, soundfont fetch, smoke test, icon, ad-hoc signing
+scripts/           renderer build, soundfont fetch, Windows build, smoke test, icon, ad-hoc signing
 test/              node --test suites
 ~~~
 
