@@ -103,7 +103,7 @@ jobs:
           name=$(basename "$exe")
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG not found; creating it."
-            gh release create "$TAG" --title "Pianoroll $${TAG#pianoroll-}" --generate-notes --verify-tag
+            gh release create "$TAG" --title "Pianoroll ${TAG#pianoroll-}" --generate-notes --verify-tag
           fi
           if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxq -- "$name"; then
             echo "$name is already attached to $TAG; leaving the existing asset unchanged."
