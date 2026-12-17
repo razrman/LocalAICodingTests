@@ -66,7 +66,7 @@ export const VOICES_PER_PROGRAM = 12
 
 export class SoundPlayer {
   private slots: Slot[] = []
-  private drums: StopFn[] = []
+  private drums: Array<{ stop: StopFn; until: number }> = []
   private out: SoundOutput
   private now: () => number
   private transport = new Transport()
@@ -86,7 +86,7 @@ export class SoundPlayer {
   silence(): void {
     for (const slot of this.slots.slice()) slot.stop()
     this.slots = []
-    for (const stop of this.drums.splice(0)) stop()
+    for (const drum of this.drums.splice(0)) drum.stop()
   }
 
   private keep(raw: StopFn, when: number, until: number, channel: number, instrument: number, note: number): void {
@@ -131,7 +131,15 @@ export class SoundPlayer {
     return start + ev.duration < this.now() - 0.02
   }
 
+  // prune drops notes and drum hits that finished long ago, so the lists
+  // (and the control events sent to every slot) stay bounded over a long song.
+  private prune(now: number): void {
+    if (this.slots.length > 0) this.slots = this.slots.filter((slot) => slot.until + 6 > now)
+    if (this.drums.length > 0) this.drums = this.drums.filter((drum) => drum.until > now)
+  }
+
   private playNote(ev: SoundEvent, delaySeconds: number): void {
+    this.prune(this.now())
     if (this.over(ev, delaySeconds)) return
     const when = this.when(ev, delaySeconds)
     const until = when + Math.max(0, ev.duration)
@@ -150,10 +158,11 @@ export class SoundPlayer {
   }
 
   private playDrum(ev: SoundEvent, delaySeconds: number): void {
+    this.prune(this.now())
     if (this.transport.intended(ev.at, delaySeconds, this.now()) < this.now() - LATE_DRUM) return
     const when = this.when(ev, delaySeconds)
     const stop = this.out.playDrum(ev.drum, ev.velocity, when, ev.gain ?? 1)
-    this.drums.push(stop)
+    this.drums.push({ stop, until: when + 6 })
   }
 
   private one(ev: SoundEvent): void {
@@ -198,6 +207,7 @@ export class SoundPlayer {
         else this.out.preloadInstrument?.(ev.instrument)
         return
       case 'control': {
+        this.prune(this.now())
         const when = this.when(ev, ev.delay ?? 0)
         const cc = ev.instrument
         const value = ev.detune ?? 0
@@ -442,6 +452,7 @@ type Shaped = {
   lfo: OscillatorNode | null
   vib: VibVoice | null
   when: number
+  cleanup?: () => void
 }
 
 // CLICK_FREE is the shortest gain move that does not click. Note-off, a
@@ -578,6 +589,28 @@ function shapeVoice(ctx: AudioContext, source: AudioBufferSourceNode | Oscillato
     lfo.start(when)
     lfo.stop(plan.sourceStop)
   }
+  // Release the voice's nodes and its vibrato registration once the source
+  // has ended, so finished notes stop costing audio-thread and main-thread work.
+  let cleaned = false
+  const cleanup = () => {
+    if (cleaned) return
+    cleaned = true
+    if (vib) vibVoices = vibVoices.filter((voice) => voice !== vib)
+    try { source.disconnect() } catch { /* already disconnected */ }
+    try { env.disconnect() } catch { /* already disconnected */ }
+    try { expr.disconnect() } catch { /* already disconnected */ }
+    if (lfo) {
+      try { lfo.disconnect() } catch { /* already disconnected */ }
+    }
+    if (depth) {
+      try { depth.disconnect() } catch { /* already disconnected */ }
+    }
+  }
+  if (typeof source.addEventListener === 'function') source.addEventListener('ended', cleanup, { once: true })
+  else source.onended = cleanup
+  // start() must come before stop(): stop() on a source that has not been
+  // started throws InvalidStateError, which left every looped sample playing forever.
+  source.start(when)
   if (until != null) {
     try {
       source.stop(plan.sourceStop)
@@ -585,7 +618,7 @@ function shapeVoice(ctx: AudioContext, source: AudioBufferSourceNode | Oscillato
       // already stopped
     }
   }
-  return { source, env, expr, depth, lfo, vib, when, stopAt: plan.sourceStop, perf }
+  return { source, env, expr, depth, lfo, vib, when, cleanup, stopAt: plan.sourceStop, perf }
 }
 
 function voiceHandle(ctx: AudioContext, shaped: Shaped, started: boolean): StopFn {
@@ -606,7 +639,23 @@ function voiceHandle(ctx: AudioContext, shaped: Shaped, started: boolean): StopF
       // the node is already gone
     }
     if (shaped.vib) vibVoices = vibVoices.filter((voice) => voice !== shaped.vib)
-    if (!audible) return
+    if (!audible) {
+      // The note was cancelled before it started: stop it now so it never plays.
+      try {
+        shaped.source.stop(t)
+      } catch {
+        // already stopped
+      }
+      if (shaped.lfo) {
+        try {
+          shaped.lfo.stop(t)
+        } catch {
+          // already stopped
+        }
+      }
+      shaped.cleanup?.()
+      return
+    }
     const stopAt = end + CLICK_FREE
     try {
       shaped.source.stop(stopAt)
@@ -688,7 +737,6 @@ function webAudioOutput(ctx: AudioContext | null): SoundOutput {
       osc.type = waveFor(instrument)
       osc.frequency.setValueAtTime(440 * 2 ** ((note - 69) / 12), when)
       const shaped = shapeVoice(ctx, osc, when, sched?.until, instrument, velocity, sched?.detune ?? 0, sched?.mod ?? 0, sched?.gain ?? 1, perfLoop, undefined, undefined)
-      osc.start(when)
       return voiceHandle(ctx, shaped, true)
     },
     playDrum(drum, velocity, when, gain) {
@@ -707,9 +755,15 @@ function webAudioOutput(ctx: AudioContext | null): SoundOutput {
         env.gain.exponentialRampToValueAtTime(0.001, start + 0.2)
         osc.connect(env)
         env.connect(busFor(ctx).input as GainNode)
+        const cleanup = () => {
+          try { osc.disconnect() } catch { /* already disconnected */ }
+          try { env.disconnect() } catch { /* already disconnected */ }
+        }
+        if (typeof osc.addEventListener === 'function') osc.addEventListener('ended', cleanup, { once: true })
+        else osc.onended = cleanup
         osc.start(start)
         osc.stop(start + 0.22)
-        return voiceHandle(ctx, { source: osc, env, expr: env, depth: null, lfo: null, vib: null, when: start }, true)
+        return voiceHandle(ctx, { source: osc, env, expr: env, depth: null, lfo: null, vib: null, when: start, cleanup }, true)
       }
       const frames = Math.floor(ctx.sampleRate * (drum === 42 || drum === 44 || drum === 46 ? 0.05 : 0.15))
       const buffer = ctx.createBuffer(1, frames, ctx.sampleRate)
@@ -722,9 +776,15 @@ function webAudioOutput(ctx: AudioContext | null): SoundOutput {
       env.gain.exponentialRampToValueAtTime(0.001, start + frames / ctx.sampleRate)
       src.connect(env)
       env.connect(busFor(ctx).input as GainNode)
+      const cleanup = () => {
+        try { src.disconnect() } catch { /* already disconnected */ }
+        try { env.disconnect() } catch { /* already disconnected */ }
+      }
+      if (typeof src.addEventListener === 'function') src.addEventListener('ended', cleanup, { once: true })
+      else src.onended = cleanup
       src.start(start)
       src.stop(start + frames / ctx.sampleRate)
-      return voiceHandle(ctx, { source: src, env, expr: env, depth: null, lfo: null, vib: null, when: start }, true)
+      return voiceHandle(ctx, { source: src, env, expr: env, depth: null, lfo: null, vib: null, when: start, cleanup }, true)
     },
     setReverb(on, level) {
       if (!ctx) return
@@ -819,15 +879,7 @@ function playSample(ctx: AudioContext, region: SampleRegion, program: number, no
     buffer.duration,
   )
   // Drums and unlooped ringing notes use the sample's own length. shapeVoice
-  // already scheduled the source stop from the release plan.
-  if (drum) {
-    try {
-      src.stop(when + buffer.duration)
-    } catch {
-      // stop was already set
-    }
-  }
-  src.start(when)
+  // already started src and scheduled its stop from the release plan.
   return voiceHandle(ctx, shaped, true)
 }
 
