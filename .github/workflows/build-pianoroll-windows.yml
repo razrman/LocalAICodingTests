@@ -1,0 +1,116 @@
+name: Build Pianoroll Windows installer
+
+# Builds the Windows x64 NSIS installer (Pianoroll-Setup-<version>-x64.exe) for pianoroll/
+# on GitHub's Windows runner. The installer bundles the song library and the FluidR3
+# sample banks, so it plays offline. The macOS DMG is built on the Mac with npm run dist:mac.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'pianoroll/**'
+      - '.github/workflows/build-pianoroll-windows.yml'
+  push:
+    tags:
+      - 'pianoroll-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-pianoroll-windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: pianoroll
+
+jobs:
+  build:
+    name: Build Pianoroll Windows exe
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: pianoroll/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      # Downloads the FluidR3 sample banks (about 15 MB) so they are bundled in the installer.
+      - name: Fetch sample banks
+        run: npm run fetch-soundfont
+
+      # scripts/build-win.js passes publish "never", so electron-builder never uploads anything itself.
+      - name: Build Windows installer
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Check installer
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json | ConvertFrom-Json
+          $expected = "Pianoroll-Setup-$($pkg.version)-x64.exe"
+          Get-ChildItem dist -Filter *.exe | Select-Object Name, Length | Format-Table -AutoSize
+          if (-not (Test-Path (Join-Path dist $expected))) { throw "Expected dist/$expected" }
+          $asar = "dist/win-unpacked/resources/app.asar"
+          # asar lists Windows paths with backslashes.
+          $listing = @(npx asar list $asar | ForEach-Object { $_ -replace '\\', '/' })
+          $banks = @($listing | Select-String 'soundfont/v1/.*\.gms$').Count
+          $songs = @($listing | Select-String 'assets/midi/.*\.mid$').Count
+          if ($banks -lt 129) { throw "Only $banks sample banks are bundled; expected 129" }
+          Write-Host "Sample banks bundled: $banks; MIDI songs bundled: $songs"
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "pianoroll-v$($pkg.version)") {
+            throw "Tag $env:GITHUB_REF_NAME does not match package.json version $($pkg.version)"
+          }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pianoroll-Setup-${{ github.sha }}-x64
+          path: pianoroll/dist/Pianoroll-Setup-*-x64.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Attach exe to GitHub release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/pianoroll-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Pianoroll-Setup-${{ github.sha }}-x64
+          path: dist
+
+      - name: Attach to release (never overwrite an existing asset)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          exe=$(ls dist/Pianoroll-Setup-*-x64.exe)
+          name=$(basename "$exe")
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG not found; creating it."
+            gh release create "$TAG" --title "Pianoroll ${TAG#pianoroll-}" --generate-notes --verify-tag
+          fi
+          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -Fxq -- "$name"; then
+            echo "$name is already attached to $TAG; leaving the existing asset unchanged."
+          else
+            gh release upload "$TAG" "$exe"
+            echo "Attached $name to $TAG."
+          fi

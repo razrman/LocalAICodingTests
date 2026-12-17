@@ -1,0 +1,110 @@
+{
+  "name": "pianoroll",
+  "version": "1.0.0",
+  "description": "Standalone falling-note MIDI player: a self-contained Electron port of GoNetLogo's PianorollV2",
+  "main": "main.js",
+  "license": "GPL-2.0-only",
+  "author": "John Phelps",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-renderer.js",
+    "fetch-soundfont": "node scripts/fetch-soundfont.js",
+    "prestart": "npm run build && node scripts/fetch-soundfont.js --optional",
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "test:smoke": "npm run build && node scripts/smoke.js",
+    "test:smoke:app": "node scripts/smoke.js --app dist/mac-arm64/Pianoroll.app",
+    "icon": "electron scripts/make-icon.js",
+    "dist:mac": "npm run build && node scripts/fetch-soundfont.js && electron-builder --mac",
+    "dist:win": "npm run build && node scripts/fetch-soundfont.js && node scripts/build-win.js"
+  },
+  "build": {
+    "appId": "com.razrman.pianoroll",
+    "productName": "Pianoroll",
+    "directories": {
+      "buildResources": "resources",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "gen/**",
+      "assets/**",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY.md"
+    ],
+    "asar": true,
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.icns",
+      "hardenedRuntime": false,
+      "identity": null,
+      "gatekeeperAssess": false,
+      "artifactName": "Pianoroll-${version}-arm64.${ext}"
+    },
+    "dmg": {
+      "title": "Pianoroll ${version}",
+      "contents": [
+        {
+          "x": 150,
+          "y": 200,
+          "type": "file"
+        },
+        {
+          "x": 390,
+          "y": 200,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "mid",
+          "midi",
+          "kar"
+        ],
+        "name": "MIDI File",
+        "role": "Viewer"
+      }
+    ],
+    "afterPack": "scripts/adhoc-sign.js",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.ico",
+      "artifactName": "Pianoroll-Setup-${version}-x64.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Pianoroll",
+      "uninstallDisplayName": "Pianoroll",
+      "artifactName": "Pianoroll-Setup-${version}-x64.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^42.11.16",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0"
+  }
+}
