@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: data:; connect-src 'self'">
+<title>Pianoroll</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">&#9835;</span> Pianoroll</div>
+  <div class="transport">
+    <button id="play" class="btn primary" title="Play / Pause (Space)">&#9654; Play</button>
+    <button id="stop" class="btn" title="Stop and rewind">&#9632; Stop</button>
+    <button id="open" class="btn" title="Open a MIDI file (Cmd+O)">Open MIDI…</button>
+  </div>
+  <div id="songname" class="songname">(no song)</div>
+</header>
+<div class="layout">
+  <aside class="panel">
+    <label class="field">folder<select id="folder"></select></label>
+    <label class="field">file<select id="songfile"></select></label>
+    <label class="field slider">tempo scale <output id="tempoOut">1.00</output>
+      <input id="tempo" type="range" min="0.25" max="2" step="0.05" value="1"></label>
+    <label class="field slider">volume <output id="volumeOut">100</output>
+      <input id="volume" type="range" min="0" max="127" step="1" value="100"></label>
+    <label class="field slider">look ahead (seconds) <output id="lookOut">5.0</output>
+      <input id="look" type="range" min="2" max="16" step="0.5" value="5"></label>
+    <div class="row">
+      <label class="switch"><input id="reverb" type="checkbox" checked><span class="knob"></span>reverb</label>
+      <label class="switch"><input id="vibrato" type="checkbox" checked><span class="knob"></span>vibrato</label>
+    </div>
+    <label class="field slider">reverb level <output id="reverbOut">30</output>
+      <input id="reverbLevel" type="range" min="0" max="100" step="1" value="30"></label>
+    <label class="field slider">vibrato depth <output id="vibratoOut">50</output>
+      <input id="vibratoDepth" type="range" min="0" max="100" step="1" value="50"></label>
+    <label class="field">instrument<select id="instrument"></select></label>
+    <label class="field">track<select id="track"></select></label>
+    <label class="field">track instrument<select id="trackInstrument"></select></label>
+    <div class="monitors">
+      <div class="monitor"><span>song time</span><b id="songTime">0.00</b></div>
+      <div class="monitor"><span>notes</span><b id="noteCount">0</b></div>
+    </div>
+  </aside>
+  <section class="stage">
+    <div id="viewWrap" class="viewwrap"><canvas id="view"></canvas><div id="drop" class="drop">Drop a MIDI file to play it</div></div>
+    <div class="seekrow">
+      <span id="tNow" class="time">0:00</span>
+      <input id="seek" type="range" min="0" max="1" step="0.01" value="0">
+      <span id="tEnd" class="time">0:00</span>
+    </div>
+    <div class="lower">
+      <div class="monitor tracks"><span>tracks</span><div id="tracks" class="tracklist">(no song)</div></div>
+      <div class="note">Pick a folder and a file to load it, or open your own MIDI file. Play runs until the last note ends, then stops; play again to restart.
+Each track with notes is one line, in that track's color. Click the keyboard to play a note. Space plays or pauses.</div>
+    </div>
+  </section>
+</div>
+<div id="status" class="status"></div>
+<script src="../gen/app.js"></script>
+</body>
+</html>

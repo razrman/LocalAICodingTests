@@ -73,6 +73,18 @@ The test harness lives in `~/Projects/llm-test` on the Mac mini M5 Pro.
 | **LiveSug** | 1.2.4: with the editor closed, the suggestion strip follows the word typed into the other app; tapping a suggestion types the rest of the word plus a space through Send's safe path. | `src/typedWord.js`, `renderer/editor.js` |
 | **WinBuild Action** | The GitHub Actions workflow `build-windows.yml` in PointAndClickBoard that builds only the Windows x64 installer on a windows-latest runner (tests, then `npm run dist:win`). It saves the exe as a **workflow artifact**, a downloadable file kept with the run for 30 days and listed on the run's page under Actions. On a `v*` tag push it also attaches the exe to that release without replacing an existing one. The macOS DMG is still built on MacMini5. | `.github/workflows/build-windows.yml` |
 
+## Pianoroll desktop (`pianoroll/`)
+
+| Term | Meaning | Where / details |
+|---|---|---|
+| **PianoDesk** | The standalone Electron app Pianoroll (1.0.0): a self-contained port of GoNetLogo's PianorollV2 model, with no GoNetLogo server, no NetLogo engine and no network. Falling-note roll, pedal strip, the 297-song library, tempo/volume/look-ahead, reverb, vibrato, instrument and per-track overrides, plus File > Open, drag and drop, a seek bar and a clickable keyboard. | `pianoroll/`, built as `dist/mac-arm64/Pianoroll.app` and `dist/Pianoroll-1.0.0-arm64.dmg` on MacMini5 |
+| **RollPort** | The player logic ported procedure by procedure from `PianorollV2.nlogox` (go, play-due, play-one, refresh-roll, time-y, build-summary). It turns the song into the same sound events GoNetLogo's sound extension sends, scheduling 0.75 s ahead on the audio clock. | `pianoroll/src/engine.js` |
+| **SmfPort** | The JavaScript port of GoNetLogo's Go MIDI parser (`pkg/nl/ext/midi/smf.go`) and the midi extension reporters: notes, note-programs, note-expression, controls, pedals, tracks, at. | `pianoroll/src/midi.js` |
+| **VendorSound** | GoNetLogo's browser audio code (`frontend/src/sound.ts`, `soundfont.ts`) copied unchanged and bundled with esbuild, so playback sounds the same as on the site. | `pianoroll/src/vendor/`, `scripts/build-renderer.js` |
+| **FluidBanks** | The FluidR3 General MIDI sample banks (129 `.gms` files, about 15 MB, MIT), downloaded once by `npm start` / `dist:mac` into `assets/soundfont/v1` and bundled in the app, never committed. Without them the oscillator synth plays. | `pianoroll/scripts/fetch-soundfont.js` |
+| **AppScheme** | The private `app://pianoroll/` scheme the window loads from, so `fetch()` can read the bundled MIDI files and sample banks offline. | `pianoroll/main.js` |
+| **PrSmoke** | `npm run test:smoke` (or `test:smoke:app` for the built .app): launches the app, plays 3 s of the first library song and checks that it ran with no errors, drew bars and decoded a sample. | `pianoroll/scripts/smoke.js` |
+
 ## Machines
 
 | Term | Meaning | Where / details |

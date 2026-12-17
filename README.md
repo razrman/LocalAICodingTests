@@ -38,6 +38,7 @@ results/  Summary tables across models and languages
 Small apps written on the Mac while testing local models:
 
 - [chrome-word-replace/](chrome-word-replace/): Chrome/Brave (Manifest V3) extension that replaces up to 8 words with other words on the open page, keeping capitalization and page formatting, with a per-row match count. Load it unpacked from `chrome://extensions`.
+- [pianoroll/](pianoroll/): standalone Electron falling-note MIDI player, a self-contained port of GoNetLogo's PianorollV2 model. Bundled song library and FluidR3 instrument samples, so it plays offline; File > Open for your own MIDI files.
 - [onscreen-keyboard/](onscreen-keyboard/): Electron on-screen keyboard for Windows, macOS and Linux that never steals focus. QWERTY + number row and a symbols layout, OS-aware Cmd/Ctrl Copy, Cut, Paste, Select All and Undo buttons, and a clipboard history dropdown with a Paste button per entry. See its README for the macOS Accessibility permission.
 
 ## Notes
