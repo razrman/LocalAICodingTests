@@ -214,6 +214,7 @@ export type SampleLibrary = {
 export type SampleStop = (() => void) & {
   control?: (controller: number, value: number, when: number) => void
   fade?: (seconds: number) => void
+  cutAt?: (at: number) => void
 }
 
 export type SampleOutputDeps = {
@@ -516,6 +517,9 @@ export function createSampleOutput(deps: SampleOutputDeps): SampleOutputDeps['sy
             if (stopCurrent.fade) stopCurrent.fade(seconds)
             else stopCurrent()
             stopCurrent = () => {}
+          },
+          cutAt(at: number) {
+            stopCurrent.cutAt?.(at)
           },
         },
       )

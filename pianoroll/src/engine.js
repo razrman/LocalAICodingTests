@@ -3,7 +3,7 @@
 // to plain JavaScript. The procedure names in the comments are the model's.
 //
 // Musical time follows a clock, not a frame counter: step() adds the time
-// since the previous step, scaled by the tempo, and schedules the next 0.75
+// since the previous step, scaled by the tempo, and schedules the next 0.15
 // seconds of notes as sound events with a delay, so the audio clock (not the
 // frame rate) starts each note. The events are the same ones GoNetLogo's
 // sound extension sends to the browser, and src/vendor/sound.ts plays them.
@@ -17,7 +17,7 @@ const KEY_MAX = 106; // xcor of MIDI 127
 const SUSTAIN_COL = 108;
 const SOFT_COL = 109;
 const SOST_COL = 110;
-const PLAY_HORIZON = 0.75; // wall-clock seconds scheduled ahead (play-horizon)
+const PLAY_HORIZON = 0.15; // wall-clock seconds scheduled ahead (play-horizon); short so tempo, volume and instrument changes take effect quickly
 const DRUM_KIT = 'STANDARD DRUM KIT';
 const FROM_FILE = 'from file';
 

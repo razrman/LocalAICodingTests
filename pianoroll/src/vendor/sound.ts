@@ -39,6 +39,9 @@ export type SoundEvent = {
 export type StopFn = (() => void) & {
   control?: (controller: number, value: number, when: number) => void
   fade?: (seconds: number) => void
+  // Ends the voice at a scheduled audio time (never before now), letting it
+  // sound until then. Used when a later note of the same pitch takes over.
+  cutAt?: (at: number) => void
 }
 
 export interface SoundOutput {
@@ -96,16 +99,31 @@ export class SoundPlayer {
       gone = true
       this.slots = this.slots.filter((slot) => slot.stop !== wrapped)
       raw()
-    }, { control: raw.control, fade: raw.fade })
+    }, {
+      control: raw.control,
+      fade: raw.fade,
+      cutAt: raw.cutAt && ((at: number) => {
+        if (!gone) raw.cutAt?.(at)
+      }),
+    })
     this.slots.push({ stop: wrapped, when, until, channel, instrument, note })
   }
 
-  // cutOverlapping stops an earlier voice of this pitch only when the new
-  // note would sound at the same time. A later note that is merely inside
-  // the lookahead must not cancel one that has not started yet.
+  // cutOverlapping ends an earlier voice of this pitch when the new note
+  // would sound at the same time, but only from the new note's start on.
+  // Notes are scheduled up to a lookahead ahead, so the earlier voice may
+  // not have started yet: stopping it now would silence a repeated note
+  // completely (Maple Leaf Rag lost repeats that way). Touching repeats can
+  // also overlap by a millisecond or so because each frame maps song time to
+  // the audio clock separately. A voice that starts at the same instant or
+  // later (the same pitch on two tracks at once) is left alone.
   private cutOverlapping(instrument: number, note: number, when: number, until: number): void {
-    const hit = this.slots.filter((slot) => slot.instrument === instrument && slot.note === note && when < slot.until && slot.when < until)
-    for (const slot of hit) slot.stop()
+    const hit = this.slots.filter((slot) => slot.instrument === instrument && slot.note === note && slot.when < when - SAME_INSTANT && when < slot.until && slot.when < until)
+    for (const slot of hit) {
+      if (slot.stop.cutAt) slot.stop.cutAt(when)
+      else slot.stop()
+      slot.until = Math.min(slot.until, when)
+    }
   }
 
   private stopPitch(instrument: number, note: number): void {
@@ -236,6 +254,9 @@ const MAX_EXCESS_LEAD = 1.5
 // LATE_DRUM is how late a drum hit may arrive and still be played. A hit
 // that is later than this is a late echo, not music.
 const LATE_DRUM = 0.25
+
+// SAME_INSTANT is how close two note starts must be to count as simultaneous.
+const SAME_INSTANT = 0.001
 
 class Transport {
   private offset: number | null = null
@@ -453,6 +474,8 @@ type Shaped = {
   vib: VibVoice | null
   when: number
   cleanup?: () => void
+  cut?: GainNode
+  sourceStop?: number
 }
 
 // CLICK_FREE is the shortest gain move that does not click. Note-off, a
@@ -560,8 +583,13 @@ function shapeVoice(ctx: AudioContext, source: AudioBufferSourceNode | Oscillato
   expr.gain.setValueAtTime(gain > 0 ? gain : 0, when)
   source.connect(env)
   env.connect(expr)
+  // cut stays at 1 unless a later note of the same pitch takes over; then it
+  // ramps to 0 at that note's start without disturbing the envelope curve.
+  const cut = ctx.createGain()
+  cut.gain.setValueAtTime(1, when)
+  expr.connect(cut)
   const input = busFor(ctx).input as GainNode
-  expr.connect(input)
+  cut.connect(input)
   const bend = detune
   source.detune.setValueAtTime(bend, when)
   if (Math.abs(perf.modEnvPitch) > 1 && perf.modEnvAttack + perf.modEnvDecay > 0.001) {
@@ -599,6 +627,7 @@ function shapeVoice(ctx: AudioContext, source: AudioBufferSourceNode | Oscillato
     try { source.disconnect() } catch { /* already disconnected */ }
     try { env.disconnect() } catch { /* already disconnected */ }
     try { expr.disconnect() } catch { /* already disconnected */ }
+    try { cut.disconnect() } catch { /* already disconnected */ }
     if (lfo) {
       try { lfo.disconnect() } catch { /* already disconnected */ }
     }
@@ -618,7 +647,7 @@ function shapeVoice(ctx: AudioContext, source: AudioBufferSourceNode | Oscillato
       // already stopped
     }
   }
-  return { source, env, expr, depth, lfo, vib, when, cleanup, stopAt: plan.sourceStop, perf }
+  return { source, env, expr, depth, lfo, vib, when, cleanup, cut, sourceStop: plan.sourceStop, stopAt: plan.sourceStop, perf }
 }
 
 function voiceHandle(ctx: AudioContext, shaped: Shaped, started: boolean): StopFn {
@@ -676,6 +705,43 @@ function voiceHandle(ctx: AudioContext, shaped: Shaped, started: boolean): StopF
   stop.fade = (seconds: number) => {
     finish(Math.max(CLICK_FREE, seconds))
   }
+  stop.cutAt = (at: number) => {
+    if (done) return
+    const now = ctx.currentTime
+    const cut = Math.max(now, at)
+    if (shaped.sourceStop != null && cut >= shaped.sourceStop) return
+    if (cut <= shaped.when + 0.0005) {
+      // The cut lands before this voice starts, so it never sounds.
+      finish(CLICK_FREE)
+      return
+    }
+    done = true
+    const end = cut + CLICK_FREE
+    try {
+      if (shaped.cut) {
+        shaped.cut.gain.setValueAtTime(1, cut)
+        shaped.cut.gain.linearRampToValueAtTime(0, end)
+      } else {
+        rampToSilence(shaped.env.gain, cut, CLICK_FREE)
+      }
+    } catch {
+      // the node is already gone
+    }
+    if (shaped.vib) vibVoices = vibVoices.filter((voice) => voice !== shaped.vib)
+    const stopAt = end + 0.005
+    try {
+      shaped.source.stop(stopAt)
+    } catch {
+      // already stopped
+    }
+    if (shaped.lfo) {
+      try {
+        shaped.lfo.stop(stopAt)
+      } catch {
+        // already stopped
+      }
+    }
+  }
   stop.control = (controller: number, value: number, when: number) => {
     if (done) return
     if (controller === 7) {
@@ -722,7 +788,7 @@ function webAudioOutput(ctx: AudioContext | null): SoundOutput {
       const at = pool.findIndex((voice) => voice.handle === wrapped)
       if (at >= 0) pool.splice(at, 1)
       inner()
-    }, { control: inner.control, fade: inner.fade })
+    }, { control: inner.control, fade: inner.fade, cutAt: inner.cutAt })
     pool[pool.length - 1].handle = wrapped
     return wrapped
   }
