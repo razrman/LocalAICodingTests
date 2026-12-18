@@ -8,8 +8,9 @@ Pianoroll is a standalone desktop MIDI player that shows a song as a falling-not
 
 Everything PianorollV2 does:
 
-- **Falling-note roll** in the model's own world (pxcor -21..110, pycor 0..68): one key column for every MIDI pitch, 0 through 127. Bars fall onto the keyboard and each key lights up in its note's color while it sounds. Each track has its own color: red, orange, yellow, lime, cyan, blue, violet, magenta, pink, green, turquoise, sky.
-- **Pedal strip** to the right of the keyboard: sustain (green), soft (cyan) and sostenuto (orange). Upcoming pedal spans fall with the notes, and the bottom of each column lights while the pedal is down. Songs without pedals leave the strip dark.
+- **Falling-note roll** over a standard 88-key piano keyboard, MIDI 21 (A0) through 108 (C8), spanning the full width of the view (pycor 0..68). Bars fall onto the keyboard and each key lights up in its note's color while it sounds. Each track has its own color: red, orange, yellow, lime, cyan, blue, violet, magenta, pink, green, turquoise, sky.
+- **Notes outside the 88 keys** (below A0 or above C8) still play, but are not drawn on the roll and do not light a key.
+- **Pedal bar** under the keyboard: three brass grand-piano pedals in piano order, soft (una corda, CC 67) on the left, sostenuto (CC 66) in the middle and sustain (damper, CC 64) on the right. A pedal dips down with a shorter shadow and a gold glow, and its label lights up, while it is held, with an 80 ms transition so quick pedaling stays crisp.
 - **Song library**: the same 297 public domain piano rolls and scores as GoNetLogo, in the same folders (fox trot, jazz, ragtime, blues, Joplin, unclassified, classical). Picking a folder fills the file menu; picking a file loads it.
 - **MIDI parsing**: format 0 and format 1, running status, tempo changes, note on/off, program changes, pitch bend with the RPN 0 bend range, modulation, volume and expression, plus sustain, sostenuto and soft pedals. Sustain and sostenuto are already in the note lengths. This is a line-by-line port of GoNetLogo's Go parser (pkg/nl/ext/midi/smf.go).
 - **Playback on the audio clock**: musical time follows the wall clock scaled by the tempo, and the next 0.15 seconds of notes are scheduled with WebAudio, so a slow frame does not bunch notes. Pitch bend, mod wheel and loudness changes ride along as timed controls.

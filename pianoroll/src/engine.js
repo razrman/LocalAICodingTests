@@ -11,12 +11,13 @@
 const { reporters, expressionAt } = require('./midi');
 const { GM_INSTRUMENTS, instrumentNumber } = require('./instruments');
 
-// World geometry from the model's view: pxcor -21..110, pycor 0..68.
-const WORLD = { minPxcor: -21, maxPxcor: 110, minPycor: 0, maxPycor: 68 };
-const KEY_MAX = 106; // xcor of MIDI 127
-const SUSTAIN_COL = 108;
-const SOFT_COL = 109;
-const SOST_COL = 110;
+// View geometry: a standard 88-key piano, MIDI 21 (A0) .. 108 (C8), one column
+// per key (x = pitch - LOW_KEY, 0..87), by pycor 0..68. The model's pedal
+// columns to the right of the keys are gone; the pedals are drawn below the keys.
+const LOW_KEY = 21; // A0, leftmost key
+const HIGH_KEY = 108; // C8, rightmost key
+const KEY_COUNT = HIGH_KEY - LOW_KEY + 1; // 88
+const WORLD = { minPxcor: 0, maxPxcor: KEY_COUNT - 1, minPycor: 0, maxPycor: 68 };
 const PLAY_HORIZON = 0.15; // wall-clock seconds scheduled ahead (play-horizon); short so tempo, volume and instrument changes take effect quickly
 const DRUM_KIT = 'STANDARD DRUM KIT';
 const FROM_FILE = 'from file';
@@ -30,7 +31,6 @@ const NETLOGO_RGB = {
   75: [29, 159, 120], 85: [84, 196, 196], 95: [45, 141, 190], 105: [52, 93, 169], 115: [124, 80, 164],
   125: [167, 27, 106], 135: [224, 127, 150],
 };
-const PEDAL_RGB = { sustain: NETLOGO_RGB[55], soft: NETLOGO_RGB[85], sostenuto: [241, 106, 21] };
 
 function trackColor(track) { return TRACK_COLORS[((track % TRACK_COLORS.length) + TRACK_COLORS.length) % TRACK_COLORS.length]; }
 function trackColorName(track) { return TRACK_COLOR_NAMES[((track % TRACK_COLOR_NAMES.length) + TRACK_COLOR_NAMES.length) % TRACK_COLOR_NAMES.length]; }
@@ -425,7 +425,7 @@ class Player {
     return false;
   }
 
-  // view is what refresh-roll, draw-bar, light-keys and draw-pedal-strip draw.
+  // view is what refresh-roll, draw-bar, light-keys and the pedal bar draw.
   view() {
     const t = this.songTime;
     const bars = [];
@@ -436,7 +436,8 @@ class Player {
       const n = this.songNotes[i];
       const ends = n[0] + n[1];
       if (ends < t - 0.05) continue;
-      if (n[2] < 0 || n[2] > 127) continue;
+      // Notes off the 88-key piano still play, but are not drawn or lit.
+      if (n[2] < LOW_KEY || n[2] > HIGH_KEY) continue;
       let y0 = this.timeY(n[0]);
       let y1 = this.timeY(ends);
       if (y0 < 4.5) y0 = 4.5;
@@ -445,25 +446,13 @@ class Player {
       if (y1 < y0 + 0.15) y1 = y0 + 0.15;
       if (y1 > top) y1 = top;
       const color = trackColor(n[4]);
-      bars.push({ x: n[2] - 21, y0, y1, color, track: n[4] });
-      if (n[0] <= t && t < ends) lit.set(n[2] - 21, color);
-    }
-    const pedals = [];
-    if (this.hasPedals()) {
-      const cols = { sustain: SUSTAIN_COL, soft: SOFT_COL, sostenuto: SOST_COL };
-      for (const p of this.songPedals) {
-        if (p[1] >= t && p[0] <= horizon) {
-          let y0 = this.timeY(p[0]);
-          let y1 = this.timeY(p[1]);
-          if (y0 < 5) y0 = 5;
-          if (y1 > WORLD.maxPycor) y1 = WORLD.maxPycor;
-          if (y1 >= y0) pedals.push({ x: cols[p[2]], y0: Math.floor(y0), y1: Math.floor(y1), kind: p[2] });
-        }
-      }
+      bars.push({ x: n[2] - LOW_KEY, y0, y1, color, track: n[4] });
+      if (n[0] <= t && t < ends) lit.set(n[2] - LOW_KEY, color);
     }
     return {
-      songTime: t, bars, lit, pedals, hasPedals: this.hasPedals(),
-      down: { sustain: this.pedalDownNow('sustain'), soft: this.pedalDownNow('soft'), sostenuto: this.pedalDownNow('sostenuto') },
+      songTime: t, bars, lit, hasPedals: this.hasPedals(),
+      // Which pedals are down at the playhead, for the pedal bar under the keys.
+      pedals: { soft: this.pedalDownNow('soft'), sostenuto: this.pedalDownNow('sostenuto'), sustain: this.pedalDownNow('sustain') },
     };
   }
 }
@@ -476,7 +465,7 @@ function controlCode(name) {
 }
 
 module.exports = {
-  Player, WORLD, KEY_MAX, SUSTAIN_COL, SOFT_COL, SOST_COL, PLAY_HORIZON, DRUM_KIT, FROM_FILE,
-  TRACK_COLORS, TRACK_COLOR_NAMES, NETLOGO_RGB, PEDAL_RGB, trackColor, trackColorName, blackKey, controlCode,
+  Player, WORLD, LOW_KEY, HIGH_KEY, KEY_COUNT, PLAY_HORIZON, DRUM_KIT, FROM_FILE,
+  TRACK_COLORS, TRACK_COLOR_NAMES, NETLOGO_RGB, trackColor, trackColorName, blackKey, controlCode,
   GM_INSTRUMENTS,
 };

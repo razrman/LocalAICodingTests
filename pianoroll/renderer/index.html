@@ -43,7 +43,17 @@
     </div>
   </aside>
   <section class="stage">
-    <div id="viewWrap" class="viewwrap"><canvas id="view"></canvas><div id="drop" class="drop">Drop a MIDI file to play it</div></div>
+    <div id="viewWrap" class="viewwrap">
+      <div class="pianostack">
+        <canvas id="view"></canvas>
+        <div id="pedalBar" class="pedalbar" aria-label="Piano pedals">
+          <div class="pedal" data-pedal="soft" aria-pressed="false" title="Soft pedal (una corda, CC 67)"><span class="rod"></span><span class="foot"></span><span class="label">Soft</span></div>
+          <div class="pedal" data-pedal="sostenuto" aria-pressed="false" title="Sostenuto pedal (CC 66)"><span class="rod"></span><span class="foot"></span><span class="label">Sostenuto</span></div>
+          <div class="pedal" data-pedal="sustain" aria-pressed="false" title="Sustain pedal (damper, CC 64)"><span class="rod"></span><span class="foot"></span><span class="label">Sustain</span></div>
+        </div>
+      </div>
+      <div id="drop" class="drop">Drop a MIDI file to play it</div>
+    </div>
     <div class="seekrow">
       <span id="tNow" class="time">0:00</span>
       <input id="seek" type="range" min="0" max="1" step="0.01" value="0">

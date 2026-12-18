@@ -3,7 +3,7 @@ import { playFrameSounds, silenceSounds } from '../src/vendor/sound.ts';
 import { parseSoundfont } from '../src/vendor/soundfont.ts';
 import { parse } from '../src/midi.js';
 import {
-  Player, WORLD, KEY_MAX, SUSTAIN_COL, SOFT_COL, SOST_COL, FROM_FILE, NETLOGO_RGB, PEDAL_RGB,
+  Player, WORLD, LOW_KEY, KEY_COUNT, FROM_FILE, NETLOGO_RGB,
   blackKey, GM_INSTRUMENTS,
 } from '../src/engine.js';
 
@@ -250,25 +250,40 @@ function wireUI() {
   window.addEventListener('beforeunload', () => silenceSounds());
 }
 
-// ----- drawing: the model's view, pxcor -21..110 by pycor 0..68 -----
+// ----- drawing: the 88-key view, x 0..87 (MIDI 21..108, A0..C8) by pycor 0..68 -----
 const canvas = $('view');
 const ctx = canvas.getContext('2d');
-const COLS = WORLD.maxPxcor - WORLD.minPxcor + 1;
+const COLS = KEY_COUNT;
 const ROWS = WORLD.maxPycor - WORLD.minPycor + 1;
-let ps = 5;
+let ps = 5; // vertical scale: CSS px per world row
+let psx = 5; // horizontal scale: CSS px per key column (the 88 keys fill the stage width)
 let dpr = 1;
+
+// The pedal bar under the keys is a share of the canvas height, kept compact.
+const pedalBar = $('pedalBar');
+function pedalBarHeight(canvasH) { return Math.round(Math.max(44, Math.min(76, canvasH * 0.12))); }
 
 function resize() {
   const wrap = $('viewWrap');
   dpr = window.devicePixelRatio || 1;
-  ps = Math.max(2, Math.min(wrap.clientWidth / COLS, wrap.clientHeight / ROWS));
-  canvas.style.width = Math.floor(ps * COLS) + 'px';
-  canvas.style.height = Math.floor(ps * ROWS) + 'px';
-  canvas.width = Math.floor(ps * COLS * dpr);
-  canvas.height = Math.floor(ps * ROWS * dpr);
+  // The 88 keys span the full stage width; the roll + keys use the stage height
+  // left above the compact pedal bar, without scrolling.
+  const cw = Math.floor(wrap.clientWidth);
+  let ch = wrap.clientHeight;
+  for (let i = 0; i < 3; i++) ch = Math.floor(wrap.clientHeight - pedalBarHeight(ch));
+  psx = cw / COLS;
+  ps = ch / ROWS;
+  canvas.style.width = cw + 'px';
+  canvas.style.height = ch + 'px';
+  canvas.width = Math.floor(cw * dpr);
+  canvas.height = Math.floor(ch * dpr);
+  const bh = pedalBarHeight(ch);
+  pedalBar.style.width = cw + 'px';
+  pedalBar.style.height = bh + 'px';
+  pedalBar.style.setProperty('--bh', bh + 'px');
 }
 
-const px = (x) => (x - WORLD.minPxcor) * ps; // left edge of patch column x
+const px = (x) => (x - WORLD.minPxcor) * psx; // left edge of patch column x
 const py = (y) => (WORLD.maxPycor + 0.5 - y) * ps; // screen y of world y
 const rgb = (c, a = 1) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
 
@@ -276,66 +291,46 @@ function draw() {
   const v = player.view();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, COLS * ps, ROWS * ps);
+  ctx.fillRect(0, 0, COLS * psx, ROWS * ps);
   // draw-keyboard and light-keys: rows 0..4. Black keys are black on rows 2..4.
   const keyTop = py(4.5);
   const keyH = 5 * ps;
   const userKeys = new Set(pressed.values());
-  for (let x = WORLD.minPxcor; x <= KEY_MAX; x++) {
-    const pitch = x + 21;
+  for (let x = 0; x < KEY_COUNT; x++) {
+    const pitch = x + LOW_KEY;
     const lit = v.lit.get(x);
     const mine = userKeys.has(pitch);
     if (lit != null || mine) {
       ctx.fillStyle = lit != null ? rgb(NETLOGO_RGB[lit]) : '#bdbdbd';
-      ctx.fillRect(px(x), keyTop, ps, keyH);
+      ctx.fillRect(px(x), keyTop, psx, keyH);
     } else {
       ctx.fillStyle = '#fff';
-      ctx.fillRect(px(x), keyTop, ps, keyH);
+      ctx.fillRect(px(x), keyTop, psx, keyH);
       if (blackKey(pitch)) {
         ctx.fillStyle = '#000';
-        ctx.fillRect(px(x), keyTop, ps, 3 * ps);
+        ctx.fillRect(px(x), keyTop, psx, 3 * ps);
       }
     }
-    if (ps >= 4 && (pitch % 12 === 0 || pitch % 12 === 5)) {
+    if (psx >= 4 && (pitch % 12 === 0 || pitch % 12 === 5)) {
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.fillRect(px(x), keyTop + 3 * ps, Math.max(1, ps * 0.08), 2 * ps);
+      ctx.fillRect(px(x), keyTop + 3 * ps, Math.max(1, psx * 0.08), 2 * ps);
     }
   }
   // Octave guides above the keys (C of each octave), very faint.
   ctx.fillStyle = 'rgba(255,255,255,0.05)';
-  for (let x = WORLD.minPxcor; x <= KEY_MAX; x++) if ((x + 21) % 12 === 0) ctx.fillRect(px(x), 0, 1, keyTop);
+  for (let x = 0; x < KEY_COUNT; x++) if ((x + LOW_KEY) % 12 === 0) ctx.fillRect(px(x), 0, 1, keyTop);
   // draw-bar: each note in the window is a pen line from its start to its end.
-  const w = Math.max(2, ps * 0.62);
+  const w = Math.max(2, psx * 0.62);
   ctx.lineCap = 'round';
   for (const b of v.bars) {
     const c = NETLOGO_RGB[b.color];
-    const cx = px(b.x) + ps / 2;
+    const cx = px(b.x) + psx / 2;
     const yTop = py(b.y1);
     const yBot = py(b.y0);
     ctx.fillStyle = rgb(c);
     ctx.fillRect(cx - w / 2, yTop, w, Math.max(1, yBot - yTop));
   }
-  // draw-pedal-strip
-  if (v.hasPedals) {
-    for (const p of v.pedals) {
-      ctx.fillStyle = rgb(PEDAL_RGB[p.kind]);
-      const top = py(p.y1 + 0.5);
-      const bot = py(p.y0 - 0.5);
-      ctx.fillRect(px(p.x), top, ps, bot - top);
-    }
-    const cols = [[SUSTAIN_COL, 'sustain', 'sus'], [SOFT_COL, 'soft', 'soft'], [SOST_COL, 'sostenuto', 'sos']];
-    for (const [col, kind, label] of cols) {
-      if (v.down[kind]) {
-        ctx.fillStyle = rgb(PEDAL_RGB[kind]);
-        ctx.fillRect(px(col), keyTop, ps, keyH);
-      }
-    }
-    ctx.fillStyle = '#fff';
-    ctx.font = Math.max(8, Math.round(ps * 1.6)) + 'px -apple-system, Helvetica, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'bottom';
-    for (const [col, , label] of cols) ctx.fillText(label, px(col) + ps, ROWS * ps - 1);
-  }
+  updatePedalBar(v.pedals);
   $('songTime').textContent = v.songTime.toFixed(2);
   $('tNow').textContent = clock(v.songTime);
   const seek = $('seek');
@@ -345,10 +340,10 @@ function draw() {
 // Clicking a key plays it with the instrument menu's choice (piano when "from file").
 function pitchAt(e) {
   const r = canvas.getBoundingClientRect();
-  const x = Math.floor((e.clientX - r.left) / ps) + WORLD.minPxcor;
-  const y = WORLD.maxPycor + 0.5 - (e.clientY - r.top) / ps;
-  if (y > 4.5 || x > KEY_MAX || x < WORLD.minPxcor) return null;
-  return x + 21;
+  const x = Math.floor((e.clientX - r.left) / (r.width / COLS)) + WORLD.minPxcor;
+  const y = WORLD.maxPycor + 0.5 - (e.clientY - r.top) / (r.height / ROWS);
+  if (y > 4.5 || x < 0 || x >= KEY_COUNT) return null;
+  return x + LOW_KEY;
 }
 
 function keyInstrument() {
@@ -373,6 +368,20 @@ function wireKeys() {
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
+}
+
+// The three pedals under the keyboard, in piano order: soft, sostenuto, sustain.
+const pedalEls = {};
+for (const el of pedalBar.querySelectorAll('.pedal')) pedalEls[el.dataset.pedal] = el;
+const pedalShown = { soft: null, sostenuto: null, sustain: null };
+function updatePedalBar(pedals) {
+  for (const kind of Object.keys(pedalShown)) {
+    const down = !!(pedals && pedals[kind]);
+    if (pedalShown[kind] === down) continue;
+    pedalShown[kind] = down;
+    pedalEls[kind].classList.toggle('down', down);
+    pedalEls[kind].setAttribute('aria-pressed', String(down));
+  }
 }
 
 let wasRunning = false;
