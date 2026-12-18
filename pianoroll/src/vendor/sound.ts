@@ -39,6 +39,9 @@ export type SoundEvent = {
 export type StopFn = (() => void) & {
   control?: (controller: number, value: number, when: number) => void
   fade?: (seconds: number) => void
+  // Ends the voice at a scheduled audio time (never before now), letting it
+  // sound until then. Used when a later note of the same pitch takes over.
+  cutAt?: (at: number) => void
 }
 
 export interface SoundOutput {
@@ -66,7 +69,7 @@ export const VOICES_PER_PROGRAM = 12
 
 export class SoundPlayer {
   private slots: Slot[] = []
-  private drums: StopFn[] = []
+  private drums: Array<{ stop: StopFn; until: number }> = []
   private out: SoundOutput
   private now: () => number
   private transport = new Transport()
@@ -86,7 +89,7 @@ export class SoundPlayer {
   silence(): void {
     for (const slot of this.slots.slice()) slot.stop()
     this.slots = []
-    for (const stop of this.drums.splice(0)) stop()
+    for (const drum of this.drums.splice(0)) drum.stop()
   }
 
   private keep(raw: StopFn, when: number, until: number, channel: number, instrument: number, note: number): void {
@@ -96,16 +99,31 @@ export class SoundPlayer {
       gone = true
       this.slots = this.slots.filter((slot) => slot.stop !== wrapped)
       raw()
-    }, { control: raw.control, fade: raw.fade })
+    }, {
+      control: raw.control,
+      fade: raw.fade,
+      cutAt: raw.cutAt && ((at: number) => {
+        if (!gone) raw.cutAt?.(at)
+      }),
+    })
     this.slots.push({ stop: wrapped, when, until, channel, instrument, note })
   }
 
-  // cutOverlapping stops an earlier voice of this pitch only when the new
-  // note would sound at the same time. A later note that is merely inside
-  // the lookahead must not cancel one that has not started yet.
+  // cutOverlapping ends an earlier voice of this pitch when the new note
+  // would sound at the same time, but only from the new note's start on.
+  // Notes are scheduled up to a lookahead ahead, so the earlier voice may
+  // not have started yet: stopping it now would silence a repeated note
+  // completely (Maple Leaf Rag lost repeats that way). Touching repeats can
+  // also overlap by a millisecond or so because each frame maps song time to
+  // the audio clock separately. A voice that starts at the same instant or
+  // later (the same pitch on two tracks at once) is left alone.
   private cutOverlapping(instrument: number, note: number, when: number, until: number): void {
-    const hit = this.slots.filter((slot) => slot.instrument === instrument && slot.note === note && when < slot.until && slot.when < until)
-    for (const slot of hit) slot.stop()
+    const hit = this.slots.filter((slot) => slot.instrument === instrument && slot.note === note && slot.when < when - SAME_INSTANT && when < slot.until && slot.when < until)
+    for (const slot of hit) {
+      if (slot.stop.cutAt) slot.stop.cutAt(when)
+      else slot.stop()
+      slot.until = Math.min(slot.until, when)
+    }
   }
 
   private stopPitch(instrument: number, note: number): void {
@@ -131,7 +149,15 @@ export class SoundPlayer {
     return start + ev.duration < this.now() - 0.02
   }
 
+  // prune drops notes and drum hits that finished long ago, so the lists
+  // (and the control events sent to every slot) stay bounded over a long song.
+  private prune(now: number): void {
+    if (this.slots.length > 0) this.slots = this.slots.filter((slot) => slot.until + 6 > now)
+    if (this.drums.length > 0) this.drums = this.drums.filter((drum) => drum.until > now)
+  }
+
   private playNote(ev: SoundEvent, delaySeconds: number): void {
+    this.prune(this.now())
     if (this.over(ev, delaySeconds)) return
     const when = this.when(ev, delaySeconds)
     const until = when + Math.max(0, ev.duration)
@@ -150,10 +176,11 @@ export class SoundPlayer {
   }
 
   private playDrum(ev: SoundEvent, delaySeconds: number): void {
+    this.prune(this.now())
     if (this.transport.intended(ev.at, delaySeconds, this.now()) < this.now() - LATE_DRUM) return
     const when = this.when(ev, delaySeconds)
     const stop = this.out.playDrum(ev.drum, ev.velocity, when, ev.gain ?? 1)
-    this.drums.push(stop)
+    this.drums.push({ stop, until: when + 6 })
   }
 
   private one(ev: SoundEvent): void {
@@ -198,6 +225,7 @@ export class SoundPlayer {
         else this.out.preloadInstrument?.(ev.instrument)
         return
       case 'control': {
+        this.prune(this.now())
         const when = this.when(ev, ev.delay ?? 0)
         const cc = ev.instrument
         const value = ev.detune ?? 0
@@ -226,6 +254,9 @@ const MAX_EXCESS_LEAD = 1.5
 // LATE_DRUM is how late a drum hit may arrive and still be played. A hit
 // that is later than this is a late echo, not music.
 const LATE_DRUM = 0.25
+
+// SAME_INSTANT is how close two note starts must be to count as simultaneous.
+const SAME_INSTANT = 0.001
 
 class Transport {
   private offset: number | null = null
@@ -442,6 +473,9 @@ type Shaped = {
   lfo: OscillatorNode | null
   vib: VibVoice | null
   when: number
+  cleanup?: () => void
+  cut?: GainNode
+  sourceStop?: number
 }
 
 // CLICK_FREE is the shortest gain move that does not click. Note-off, a
@@ -549,8 +583,13 @@ function shapeVoice(ctx: AudioContext, source: AudioBufferSourceNode | Oscillato
   expr.gain.setValueAtTime(gain > 0 ? gain : 0, when)
   source.connect(env)
   env.connect(expr)
+  // cut stays at 1 unless a later note of the same pitch takes over; then it
+  // ramps to 0 at that note's start without disturbing the envelope curve.
+  const cut = ctx.createGain()
+  cut.gain.setValueAtTime(1, when)
+  expr.connect(cut)
   const input = busFor(ctx).input as GainNode
-  expr.connect(input)
+  cut.connect(input)
   const bend = detune
   source.detune.setValueAtTime(bend, when)
   if (Math.abs(perf.modEnvPitch) > 1 && perf.modEnvAttack + perf.modEnvDecay > 0.001) {
@@ -578,6 +617,29 @@ function shapeVoice(ctx: AudioContext, source: AudioBufferSourceNode | Oscillato
     lfo.start(when)
     lfo.stop(plan.sourceStop)
   }
+  // Release the voice's nodes and its vibrato registration once the source
+  // has ended, so finished notes stop costing audio-thread and main-thread work.
+  let cleaned = false
+  const cleanup = () => {
+    if (cleaned) return
+    cleaned = true
+    if (vib) vibVoices = vibVoices.filter((voice) => voice !== vib)
+    try { source.disconnect() } catch { /* already disconnected */ }
+    try { env.disconnect() } catch { /* already disconnected */ }
+    try { expr.disconnect() } catch { /* already disconnected */ }
+    try { cut.disconnect() } catch { /* already disconnected */ }
+    if (lfo) {
+      try { lfo.disconnect() } catch { /* already disconnected */ }
+    }
+    if (depth) {
+      try { depth.disconnect() } catch { /* already disconnected */ }
+    }
+  }
+  if (typeof source.addEventListener === 'function') source.addEventListener('ended', cleanup, { once: true })
+  else source.onended = cleanup
+  // start() must come before stop(): stop() on a source that has not been
+  // started throws InvalidStateError, which left every looped sample playing forever.
+  source.start(when)
   if (until != null) {
     try {
       source.stop(plan.sourceStop)
@@ -585,7 +647,7 @@ function shapeVoice(ctx: AudioContext, source: AudioBufferSourceNode | Oscillato
       // already stopped
     }
   }
-  return { source, env, expr, depth, lfo, vib, when, stopAt: plan.sourceStop, perf }
+  return { source, env, expr, depth, lfo, vib, when, cleanup, cut, sourceStop: plan.sourceStop, stopAt: plan.sourceStop, perf }
 }
 
 function voiceHandle(ctx: AudioContext, shaped: Shaped, started: boolean): StopFn {
@@ -606,7 +668,23 @@ function voiceHandle(ctx: AudioContext, shaped: Shaped, started: boolean): StopF
       // the node is already gone
     }
     if (shaped.vib) vibVoices = vibVoices.filter((voice) => voice !== shaped.vib)
-    if (!audible) return
+    if (!audible) {
+      // The note was cancelled before it started: stop it now so it never plays.
+      try {
+        shaped.source.stop(t)
+      } catch {
+        // already stopped
+      }
+      if (shaped.lfo) {
+        try {
+          shaped.lfo.stop(t)
+        } catch {
+          // already stopped
+        }
+      }
+      shaped.cleanup?.()
+      return
+    }
     const stopAt = end + CLICK_FREE
     try {
       shaped.source.stop(stopAt)
@@ -626,6 +704,43 @@ function voiceHandle(ctx: AudioContext, shaped: Shaped, started: boolean): StopF
   }) as StopFn
   stop.fade = (seconds: number) => {
     finish(Math.max(CLICK_FREE, seconds))
+  }
+  stop.cutAt = (at: number) => {
+    if (done) return
+    const now = ctx.currentTime
+    const cut = Math.max(now, at)
+    if (shaped.sourceStop != null && cut >= shaped.sourceStop) return
+    if (cut <= shaped.when + 0.0005) {
+      // The cut lands before this voice starts, so it never sounds.
+      finish(CLICK_FREE)
+      return
+    }
+    done = true
+    const end = cut + CLICK_FREE
+    try {
+      if (shaped.cut) {
+        shaped.cut.gain.setValueAtTime(1, cut)
+        shaped.cut.gain.linearRampToValueAtTime(0, end)
+      } else {
+        rampToSilence(shaped.env.gain, cut, CLICK_FREE)
+      }
+    } catch {
+      // the node is already gone
+    }
+    if (shaped.vib) vibVoices = vibVoices.filter((voice) => voice !== shaped.vib)
+    const stopAt = end + 0.005
+    try {
+      shaped.source.stop(stopAt)
+    } catch {
+      // already stopped
+    }
+    if (shaped.lfo) {
+      try {
+        shaped.lfo.stop(stopAt)
+      } catch {
+        // already stopped
+      }
+    }
   }
   stop.control = (controller: number, value: number, when: number) => {
     if (done) return
@@ -673,7 +788,7 @@ function webAudioOutput(ctx: AudioContext | null): SoundOutput {
       const at = pool.findIndex((voice) => voice.handle === wrapped)
       if (at >= 0) pool.splice(at, 1)
       inner()
-    }, { control: inner.control, fade: inner.fade })
+    }, { control: inner.control, fade: inner.fade, cutAt: inner.cutAt })
     pool[pool.length - 1].handle = wrapped
     return wrapped
   }
@@ -688,7 +803,6 @@ function webAudioOutput(ctx: AudioContext | null): SoundOutput {
       osc.type = waveFor(instrument)
       osc.frequency.setValueAtTime(440 * 2 ** ((note - 69) / 12), when)
       const shaped = shapeVoice(ctx, osc, when, sched?.until, instrument, velocity, sched?.detune ?? 0, sched?.mod ?? 0, sched?.gain ?? 1, perfLoop, undefined, undefined)
-      osc.start(when)
       return voiceHandle(ctx, shaped, true)
     },
     playDrum(drum, velocity, when, gain) {
@@ -707,9 +821,15 @@ function webAudioOutput(ctx: AudioContext | null): SoundOutput {
         env.gain.exponentialRampToValueAtTime(0.001, start + 0.2)
         osc.connect(env)
         env.connect(busFor(ctx).input as GainNode)
+        const cleanup = () => {
+          try { osc.disconnect() } catch { /* already disconnected */ }
+          try { env.disconnect() } catch { /* already disconnected */ }
+        }
+        if (typeof osc.addEventListener === 'function') osc.addEventListener('ended', cleanup, { once: true })
+        else osc.onended = cleanup
         osc.start(start)
         osc.stop(start + 0.22)
-        return voiceHandle(ctx, { source: osc, env, expr: env, depth: null, lfo: null, vib: null, when: start }, true)
+        return voiceHandle(ctx, { source: osc, env, expr: env, depth: null, lfo: null, vib: null, when: start, cleanup }, true)
       }
       const frames = Math.floor(ctx.sampleRate * (drum === 42 || drum === 44 || drum === 46 ? 0.05 : 0.15))
       const buffer = ctx.createBuffer(1, frames, ctx.sampleRate)
@@ -722,9 +842,15 @@ function webAudioOutput(ctx: AudioContext | null): SoundOutput {
       env.gain.exponentialRampToValueAtTime(0.001, start + frames / ctx.sampleRate)
       src.connect(env)
       env.connect(busFor(ctx).input as GainNode)
+      const cleanup = () => {
+        try { src.disconnect() } catch { /* already disconnected */ }
+        try { env.disconnect() } catch { /* already disconnected */ }
+      }
+      if (typeof src.addEventListener === 'function') src.addEventListener('ended', cleanup, { once: true })
+      else src.onended = cleanup
       src.start(start)
       src.stop(start + frames / ctx.sampleRate)
-      return voiceHandle(ctx, { source: src, env, expr: env, depth: null, lfo: null, vib: null, when: start }, true)
+      return voiceHandle(ctx, { source: src, env, expr: env, depth: null, lfo: null, vib: null, when: start, cleanup }, true)
     },
     setReverb(on, level) {
       if (!ctx) return
@@ -819,15 +945,7 @@ function playSample(ctx: AudioContext, region: SampleRegion, program: number, no
     buffer.duration,
   )
   // Drums and unlooped ringing notes use the sample's own length. shapeVoice
-  // already scheduled the source stop from the release plan.
-  if (drum) {
-    try {
-      src.stop(when + buffer.duration)
-    } catch {
-      // stop was already set
-    }
-  }
-  src.start(when)
+  // already started src and scheduled its stop from the release plan.
   return voiceHandle(ctx, shaped, true)
 }
 

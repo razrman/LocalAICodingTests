@@ -35,21 +35,21 @@ test('loading stops music and preloads the song instruments and drums', () => {
   assert.ok(Math.abs(p.songEnd - 4) < 1e-9);
 });
 
-test('play schedules the next 0.75 s on the audio clock with delays', () => {
+test('play schedules the next 0.15 s on the audio clock with delays', () => {
   const { p } = setup();
   p.play();
   const evs = p.drain();
   const notes = kinds(evs, 'play-note-expressive');
-  // starts 0, 0.25, 0.5, 0.75 are inside the horizon
-  assert.equal(notes.length, 4);
-  assert.deepEqual(notes.map((n) => n.delay), [0, 0.25, 0.5, 0.75]);
+  // only the start at 0 is inside the 0.15 s horizon
+  assert.equal(notes.length, 1);
+  assert.deepEqual(notes.map((n) => n.delay), [0]);
   assert.equal(notes[0].instrument, 40);
   assert.equal(notes[0].velocity, Math.floor(100 * 100 / 127 + 0.5));
   assert.ok(Math.abs(notes[0].duration - 0.25) < 1e-9);
   const drums = kinds(evs, 'play-drum-later');
-  assert.equal(drums.length, 2); // 0 and 0.5
+  assert.equal(drums.length, 1); // only 0; 0.5 is past the horizon
   assert.equal(drums[0].drum, 36);
-  assert.equal(PLAY_HORIZON, 0.75);
+  assert.equal(PLAY_HORIZON, 0.15);
 });
 
 test('song time follows the clock; later steps schedule only new notes', () => {
@@ -59,16 +59,16 @@ test('song time follows the clock; later steps schedule only new notes', () => {
   const evs = p.step();
   assert.ok(Math.abs(p.songTime - 0.3) < 1e-9);
   const notes = kinds(evs, 'play-note-expressive');
-  assert.equal(notes.length, 1); // 1.0 now inside 0.3 + 0.75
-  assert.ok(Math.abs(notes[0].delay - 0.7) < 1e-9);
+  assert.equal(notes.length, 1); // 0.25 was beyond 0.15, now inside 0.3 + 0.15
+  assert.ok(Math.abs(notes[0].delay - 0) < 1e-9); // 0.25 is already 0.05 s past
 });
 
 test('tempo scale doubles the horizon in song time and halves delays', () => {
   const { p } = setup({ tempoScale: 2 });
   p.play();
   const notes = kinds(p.drain(), 'play-note-expressive');
-  assert.equal(notes.length, 7); // starts up to 1.5 s
-  assert.ok(Math.abs(notes[2].delay - 0.25) < 1e-9);
+  assert.equal(notes.length, 2); // starts up to 2 * 0.15 s
+  assert.ok(Math.abs(notes[1].delay - 0.125) < 1e-9); // 0.25 s of song at 2x tempo
   assert.ok(Math.abs(notes[0].duration - 0.125) < 1e-9);
 });
 
@@ -82,7 +82,7 @@ test('changing volume or instrument silences and reschedules from the playhead',
   const evs = p.step();
   assert.equal(evs[0].kind, 'stop-music');
   const notes = kinds(evs, 'play-note-expressive');
-  assert.ok(notes.length >= 3);
+  assert.ok(notes.length >= 2);
   assert.ok(notes.every((n) => n.instrument === 73));
   // The note already sounding is re-sent with what is left of it.
   assert.ok(Math.abs(notes[0].duration - 0.15) < 1e-9);
@@ -108,7 +108,7 @@ test('pause silences; play resumes from the same song time', () => {
   const evs = p.drain();
   assert.ok(Math.abs(p.songTime - 1.1) < 1e-9);
   const notes = kinds(evs, 'play-note-expressive');
-  assert.ok(notes.length >= 3);
+  assert.ok(notes.length >= 1); // the note sounding at 1.1 s, re-sent from the playhead
   assert.ok(notes[0].delay === 0);
 });
 
@@ -121,7 +121,7 @@ test('play stops at the end of the roll and the next play restarts', () => {
   p.drain();
   p.play();
   assert.ok(p.songTime < 0.01);
-  assert.ok(kinds(p.drain(), 'play-note-expressive').length === 4);
+  assert.ok(kinds(p.drain(), 'play-note-expressive').length === 1);
 });
 
 test('seek moves the playhead and replays from there', () => {
