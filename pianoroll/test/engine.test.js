@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { parse } = require('../src/midi');
-const { Player, PLAY_HORIZON } = require('../src/engine');
+const { Player, PLAY_HORIZON, WORLD, LOW_KEY, HIGH_KEY, KEY_COUNT } = require('../src/engine');
 const { smf } = require('./smf');
 
 // One note every 0.25 s for 4 s on track 1 (violin), plus drum hits on track 2.
@@ -170,18 +170,69 @@ test('tracks monitor and track menu follow the model text', () => {
   assert.equal(p.summaryText().split('\n')[0], 'orange  T1  CELLO (file: VIOLIN)  ch 0  16 notes');
 });
 
-test('pedal strip: spans fall with the roll and the key rows light while down', () => {
+test('pedal state: view().pedals reports soft, sostenuto and sustain down at the playhead', () => {
   let t = 0;
   const p = new Player({ now: () => t });
-  p.load(parse(smf([[[0, 0x90, 60, 100], [480, 0xb0, 64, 127], [0, 0x80, 60, 0], [960, 0xb0, 64, 0], [480, 0x90, 62, 100], [480, 0x80, 62, 0]]])), 'pedal.mid');
+  p.load(parse(smf([[
+    [0, 0x90, 60, 100], [240, 0xb0, 64, 127], [0, 0x80, 60, 0],
+    [240, 0xb0, 67, 127], [240, 0xb0, 66, 127], [240, 0xb0, 66, 0],
+    [240, 0xb0, 64, 0], [240, 0xb0, 67, 0],
+    [240, 0x90, 62, 100], [480, 0x80, 62, 0],
+  ]])), 'pedal.mid');
+  // sustain 0.25..1.25 s, soft 0.5..1.5 s, sostenuto 0.75..1.0 s
+  const none = { soft: false, sostenuto: false, sustain: false };
   let v = p.view();
   assert.equal(v.hasPedals, true);
-  const span = v.pedals.find((s) => s.kind === 'sustain');
-  assert.equal(span.x, 108);
-  assert.equal(span.y0, Math.floor(4.5 + 0.5 / 5 * 63.5));
-  assert.equal(v.down.sustain, false);
-  p.play(); t = 0.75; p.step();
-  v = p.view();
-  assert.equal(v.down.sustain, true);
-  assert.equal(v.pedals[0].y0, 5); // clamped to the bottom of the roll
+  assert.deepEqual(v.pedals, none);
+  assert.equal(v.down, undefined); // the old right-side strip state is gone
+  p.play();
+  const at = (time) => { t = time; p.step(); return p.view().pedals; };
+  assert.deepEqual(at(0.3), { soft: false, sostenuto: false, sustain: true });
+  assert.deepEqual(at(0.6), { soft: true, sostenuto: false, sustain: true });
+  assert.deepEqual(at(0.8), { soft: true, sostenuto: true, sustain: true });
+  assert.deepEqual(at(1.1), { soft: true, sostenuto: false, sustain: true });
+  assert.deepEqual(at(1.3), { soft: true, sostenuto: false, sustain: false });
+  assert.deepEqual(at(1.6), none);
+});
+
+test('songs without pedals report every pedal up', () => {
+  const { p } = setup();
+  assert.equal(p.view().hasPedals, false);
+  assert.deepEqual(p.view().pedals, { soft: false, sostenuto: false, sustain: false });
+});
+
+test('the view is a standard 88-key piano: MIDI 21 (A0) to 108 (C8)', () => {
+  assert.equal(LOW_KEY, 21);
+  assert.equal(HIGH_KEY, 108);
+  assert.equal(KEY_COUNT, 88);
+  assert.equal(WORLD.minPxcor, 0);
+  assert.equal(WORLD.maxPxcor, 87);
+  let t = 0;
+  const p = new Player({ now: () => t });
+  p.load(parse(smf([[
+    [0, 0x90, 21, 100], [0, 0x90, 60, 100], [0, 0x90, 108, 100],
+    [480, 0x80, 21, 0], [0, 0x80, 60, 0], [0, 0x80, 108, 0],
+  ]])), 'keys.mid');
+  p.play(); t = 0.1; p.step();
+  const v = p.view();
+  assert.deepEqual(v.bars.map((b) => b.x).sort((a, b) => a - b), [0, 39, 87]);
+  assert.deepEqual([...v.lit.keys()].sort((a, b) => a - b), [0, 39, 87]);
+  for (const b of v.bars) assert.ok(b.x >= 0 && b.x < KEY_COUNT);
+});
+
+test('notes outside MIDI 21..108 still play but are left off the 88-key roll', () => {
+  let t = 0;
+  const p = new Player({ now: () => t });
+  p.load(parse(smf([[
+    [0, 0x90, 12, 100], [0, 0x90, 20, 100], [0, 0x90, 64, 100], [0, 0x90, 109, 100], [0, 0x90, 120, 100],
+    [480, 0x80, 12, 0], [0, 0x80, 20, 0], [0, 0x80, 64, 0], [0, 0x80, 109, 0], [0, 0x80, 120, 0],
+  ]])), 'range.mid');
+  p.drain();
+  p.play();
+  const played = kinds(p.drain(), 'play-note-expressive').map((e) => e.note).sort((a, b) => a - b);
+  assert.deepEqual(played, [12, 20, 64, 109, 120]);
+  t = 0.1; p.step();
+  const v = p.view();
+  assert.deepEqual(v.bars.map((b) => b.x), [64 - 21]);
+  assert.deepEqual([...v.lit.keys()], [64 - 21]);
 });

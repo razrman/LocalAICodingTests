@@ -44,3 +44,28 @@ canvas { display:block; }
 .status { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); background:#3a1e1e; color:#ffd8d8; padding:7px 14px; border-radius:7px; display:none; max-width:70%; }
 .status.show { display:block; }
 .status.info { background:#1f3324; color:#d8ffd8; }
+
+/* The roll + 88-key keyboard, with the pedal bar directly underneath. */
+.pianostack { display:flex; flex-direction:column; align-items:center; width:100%; }
+.pedalbar { --bh: 60px; position:relative; display:flex; align-items:flex-start; justify-content:center; gap:calc(var(--bh) * 0.7);
+  background: linear-gradient(#2a1d12 0%, #1a110a 45%, #0d0906 100%); border-top:2px solid #4a3520;
+  box-shadow: inset 0 6px 14px rgba(0,0,0,.65); overflow:hidden; }
+/* the lyre rail the pedal rods come out of */
+.pedalbar::before { content:""; position:absolute; left:0; right:0; top:0; height:calc(var(--bh) * 0.2);
+  background: linear-gradient(#3b2a1a, #221609); border-bottom:1px solid #0a0604; box-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.pedal { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; height:100%; padding-top:calc(var(--bh) * 0.2); }
+.pedal .rod { display:block; width:max(3px, calc(var(--bh) * 0.06)); height:calc(var(--bh) * 0.2);
+  background: linear-gradient(90deg, #6e5320, #e8cf86 45%, #9a7730); transition: height 80ms ease-out; }
+/* a brass pedal seen from the front: narrow neck widening into a rounded toe */
+.pedal .foot { display:block; position:relative; width:calc(var(--bh) * 0.36); height:calc(var(--bh) * 0.4);
+  clip-path: polygon(36% 0, 64% 0, 68% 38%, 100% 70%, 92% 100%, 8% 100%, 0 70%, 32% 38%);
+  background: linear-gradient(90deg, #7a5a1c 0%, #f3dc92 35%, #d9b256 55%, #8f6b22 100%);
+  filter: drop-shadow(0 calc(var(--bh) * 0.05) calc(var(--bh) * 0.04) rgba(0,0,0,.75));
+  transform-origin: 50% 0%;
+  transition: transform 80ms ease-out, filter 80ms ease-out; }
+.pedal .label { margin-top:calc(var(--bh) * 0.06); font-size:max(9px, calc(var(--bh) * 0.17)); line-height:1; letter-spacing:.4px;
+  color:#8f8166; transition: color 80ms ease-out, text-shadow 80ms ease-out; }
+.pedal.down .rod { height:calc(var(--bh) * 0.27); }
+.pedal.down .foot { transform: translateY(calc(var(--bh) * 0.07)) scaleY(0.8);
+  filter: brightness(1.25) saturate(1.15) drop-shadow(0 0 calc(var(--bh) * 0.14) rgba(255, 208, 96, .95)); }
+.pedal.down .label { color:#ffe7a3; text-shadow: 0 0 6px rgba(255, 210, 90, .95); }
