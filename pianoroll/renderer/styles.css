@@ -69,3 +69,27 @@ canvas { display:block; }
 .pedal.down .foot { transform: translateY(calc(var(--bh) * 0.07)) scaleY(0.8);
   filter: brightness(1.25) saturate(1.15) drop-shadow(0 0 calc(var(--bh) * 0.14) rgba(255, 208, 96, .95)); }
 .pedal.down .label { color:#ffe7a3; text-shadow: 0 0 6px rgba(255, 210, 90, .95); }
+
+/* recording controls: format switch, red-square Record button, status, Download */
+.recorder { display:flex; align-items:center; gap:8px; -webkit-app-region: no-drag; }
+.modeswitch { display:flex; border:1px solid #3a404c; border-radius:7px; overflow:hidden; background:#22262e; }
+.modeswitch .mode { background:transparent; color:var(--muted); border:0; padding:6px 10px; font-size:12px; cursor:pointer; }
+.modeswitch .mode small { font-size:10px; opacity:.8; margin-left:2px; }
+.modeswitch .mode.on { background:#3b4352; color:#fff; }
+.modeswitch .mode:disabled { cursor:default; opacity:.55; }
+.recbtn { display:flex; align-items:center; gap:7px; }
+.recbtn .recsquare { display:inline-block; width:12px; height:12px; border-radius:2px; background:#e0262c; box-shadow:0 0 0 1px rgba(0,0,0,.4); }
+.recbtn.armed { border-color:#c8323a; background:#3a2226; color:#ffd9db; }
+.recbtn.armed .recsquare { box-shadow:0 0 0 2px rgba(224,38,44,.45); }
+.recbtn.recording { border-color:#e0262c; background:#5a1a1e; color:#fff; }
+.recbtn.recording .recsquare { animation: recpulse 1s ease-in-out infinite; }
+.recbtn:disabled { cursor:default; }
+@keyframes recpulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.35; transform:scale(.8); } }
+.recstatus { display:flex; align-items:center; gap:6px; font-variant-numeric: tabular-nums; color:#ff6b70; font-weight:600; font-size:12px; white-space:nowrap; }
+.recstatus[hidden] { display:none; }
+.recstatus .recdot { width:9px; height:9px; border-radius:50%; background:#e0262c; animation: recpulse 1s ease-in-out infinite; }
+.recstatus.paused, .recstatus.finalizing { color:var(--muted); }
+.recstatus.paused .recdot, .recstatus.finalizing .recdot { animation:none; background:#8a8f99; }
+.btn.download { background:#1f5f8b; border-color:#2d7db3; color:#fff; font-weight:600; box-shadow:0 0 0 2px rgba(70,160,220,.35); }
+.btn.download:hover { background:#2772a6; }
+.btn.download[hidden] { display:none; }

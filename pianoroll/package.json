@@ -33,7 +33,10 @@
       "assets/**",
       "package.json",
       "LICENSE",
-      "THIRD_PARTY.md"
+      "THIRD_PARTY.md",
+      "recorder-main.js",
+      "src/recording.js",
+      "node_modules/ffmpeg-static/**"
     ],
     "asar": true,
     "mac": {
@@ -100,11 +103,17 @@
       "shortcutName": "Pianoroll",
       "uninstallDisplayName": "Pianoroll",
       "artifactName": "Pianoroll-Setup-${version}-x64.exe"
-    }
+    },
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ]
   },
   "devDependencies": {
     "electron": "^42.11.16",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.25.0"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0"
   }
 }

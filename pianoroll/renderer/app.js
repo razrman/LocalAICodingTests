@@ -1,5 +1,6 @@
 // Pianoroll renderer: UI, drawing, and sound. Bundled by scripts/build-renderer.js.
-import { playFrameSounds, silenceSounds } from '../src/vendor/sound.ts';
+import { playFrameSounds, silenceSounds, recordingStream } from '../src/vendor/sound.ts';
+import * as R from '../src/recording.js';
 import { parseSoundfont } from '../src/vendor/soundfont.ts';
 import { parse } from '../src/midi.js';
 import {
@@ -12,6 +13,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const SMOKE = params.get('smoke') === '1';
 const DEMO = params.get('demo') === '1';
+const RECORD_TEST = params.get('recordtest') || '';
 
 const errors = [];
 window.__pianorollErrors = errors;
@@ -104,6 +106,7 @@ function installSong(bytes, name) {
   }
   player.load(song, name);
   send(player.drain());
+  songLoadedForRecording();
   $('songname').textContent = name.replace(/\.(mid|midi|kar|smf)$/i, '');
   document.title = 'Pianoroll — ' + $('songname').textContent;
   $('seek').max = String(Math.max(0.01, player.songEnd));
@@ -190,12 +193,7 @@ function updatePlayButton() {
   b.innerHTML = player.running ? '&#10074;&#10074; Pause' : '&#9654; Play';
 }
 
-function toggle() {
-  if (!player.loaded) return;
-  player.toggle();
-  send(player.drain());
-  updatePlayButton();
-}
+function toggle() { togglePlayback(); }
 
 function seekBy(d) {
   player.seek(player.songTime + d);
@@ -204,7 +202,7 @@ function seekBy(d) {
 
 function wireUI() {
   $('play').addEventListener('click', toggle);
-  $('stop').addEventListener('click', () => { player.stop(); send(player.drain()); updatePlayButton(); });
+  $('stop').addEventListener('click', stopPlayback);
   $('open').addEventListener('click', openDialog);
   $('folder').addEventListener('change', () => chooseFolder(true));
   $('songfile').addEventListener('change', () => { if ($('songfile').value !== '__opened__') loadSelected(); });
@@ -232,7 +230,7 @@ function wireUI() {
   window.pianoroll.onMenu((action) => {
     if (action === 'open') openDialog();
     else if (action === 'toggle') toggle();
-    else if (action === 'stop') { player.stop(); send(player.drain()); updatePlayButton(); }
+    else if (action === 'stop') stopPlayback();
     else if (action === 'back') seekBy(-5);
     else if (action === 'forward') seekBy(5);
     else if (action === 'about') status('Songs: public domain piano rolls and scores (1930 or earlier). Sounds: FluidR3 GM soundfont (MIT, Frank Wen). Pianoroll is a port of GoNetLogo PianorollV2.', true);
@@ -390,9 +388,183 @@ function frame() {
   if (wasRunning !== player.running) {
     wasRunning = player.running;
     updatePlayButton();
+    if (!player.running && player.atEnd && (rec.phase === 'recording' || rec.phase === 'paused')) finishRecording();
   }
+  if (rec.phase === 'recording') $('recText').textContent = 'REC ' + R.formatClock(recElapsed());
   draw();
   requestAnimationFrame(frame);
+}
+
+
+// ----- recording: Audio (MP3) or Video (MP4, the whole window) -----
+// The Record button arms recording. The next Play starts it, pausing playback
+// pauses it, and the end of the song (or Stop) finishes it. The main process
+// captures the window and writes the MP3/MP4 with the bundled ffmpeg.
+const rec = R.createRecordState('video');
+let audioRec = null; // MediaRecorder for the WebAudio master output
+let audioSends = [];
+let recClock = { active: 0, since: null };
+let recBusyFinishing = false;
+
+function recElapsed() { return recClock.active + (recClock.since != null ? performance.now() / 1000 - recClock.since : 0); }
+
+function pickAudioMime() {
+  for (const t of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']) if (MediaRecorder.isTypeSupported(t)) return t;
+  return '';
+}
+
+function renderRecorder() {
+  const btn = $('record');
+  const recording = rec.phase === 'recording' || rec.phase === 'paused';
+  btn.classList.toggle('armed', rec.armed && !recording);
+  btn.classList.toggle('recording', recording);
+  btn.setAttribute('aria-pressed', String(rec.armed));
+  btn.disabled = rec.busy;
+  $('recordLabel').textContent = recording ? 'Recording' : rec.armed ? 'Record: On' : 'Record';
+  for (const [id, m] of [['modeAudio', 'audio'], ['modeVideo', 'video']]) {
+    const b = $(id);
+    b.classList.toggle('on', rec.mode === m);
+    b.setAttribute('aria-checked', String(rec.mode === m));
+    b.disabled = rec.busy;
+  }
+  const st = $('recStatus');
+  st.classList.toggle('paused', rec.phase === 'paused');
+  st.classList.toggle('finalizing', rec.phase === 'finalizing');
+  if (rec.phase === 'recording') { st.hidden = false; $('recText').textContent = 'REC ' + R.formatClock(recElapsed()); }
+  else if (rec.phase === 'paused') { st.hidden = false; $('recText').textContent = 'REC paused ' + R.formatClock(recElapsed()); }
+  else if (rec.phase === 'finalizing') { st.hidden = false; $('recText').textContent = 'Finalizing ' + R.extensionFor(rec.recordedMode).toUpperCase() + '…'; }
+  else st.hidden = true;
+  const dl = $('download');
+  dl.hidden = !rec.ready;
+  if (rec.ready) dl.textContent = 'Download ' + R.extensionFor(rec.recordedMode).toUpperCase();
+}
+
+async function startRecording() {
+  recClock = { active: 0, since: performance.now() / 1000 };
+  audioSends = [];
+  try {
+    const stream = recordingStream();
+    if (!stream) throw new Error('Audio is not available for recording.');
+    const mime = pickAudioMime();
+    audioRec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 192000 } : undefined);
+    audioRec.ondataavailable = (e) => {
+      if (e.data && e.data.size) audioSends.push(e.data.arrayBuffer().then((b) => window.pianoroll.recordAudio(new Uint8Array(b))));
+    };
+    await window.pianoroll.recordStart({ mode: rec.recordedMode, songName: player.songName });
+    audioRec.start(250);
+  } catch (e) {
+    status('Could not start recording: ' + (e.message || e));
+  }
+  renderRecorder();
+}
+
+function pauseRecording() {
+  if (audioRec && audioRec.state === 'recording') audioRec.pause();
+  recClock.active = recElapsed();
+  recClock.since = null;
+  window.pianoroll.recordPause();
+  renderRecorder();
+}
+
+function resumeRecording() {
+  if (audioRec && audioRec.state === 'paused') audioRec.resume();
+  recClock.since = performance.now() / 1000;
+  window.pianoroll.recordResume();
+  renderRecorder();
+}
+
+async function finishRecording() {
+  if (recBusyFinishing) return;
+  recBusyFinishing = true;
+  const recordedSec = recElapsed();
+  recClock.since = null;
+  const action = rec.playbackEnded(recordedSec);
+  const mr = audioRec;
+  audioRec = null;
+  if (mr && mr.state !== 'inactive') {
+    await new Promise((resolve) => { mr.onstop = resolve; mr.stop(); });
+  }
+  await Promise.all(audioSends);
+  audioSends = [];
+  if (action === 'discard') {
+    await window.pianoroll.recordDiscard();
+    status('Recording was too short, so nothing was saved.', true);
+  } else if (action === 'finalize') {
+    renderRecorder();
+    const res = await window.pianoroll.recordFinish({});
+    rec.finalized(!!(res && res.ok));
+    if (res && res.ok) status(res.name + ' is ready. Click Download ' + R.extensionFor(res.mode).toUpperCase() + '.', true);
+    else status('Could not make the recording: ' + ((res && res.error) || 'unknown error'));
+    window.__pianorollLastRecording = res;
+  }
+  recBusyFinishing = false;
+  renderRecorder();
+}
+
+// Called after Play/Pause toggles (button, Space, or menu).
+function afterToggle(wasRunning, wasAtEnd) {
+  if (!wasRunning && player.running) {
+    const resumed = !wasAtEnd && rec.phase === 'paused';
+    if (resumed) { rec.playbackResumed(); resumeRecording(); return; }
+    const action = rec.playbackStarted();
+    if (action === 'start') startRecording();
+    else if (action === 'clear') window.pianoroll.recordClear();
+    renderRecorder();
+  } else if (wasRunning && !player.running) {
+    if (rec.phase === 'recording') { rec.playbackPaused(); pauseRecording(); }
+  }
+}
+
+function togglePlayback() {
+  if (!player.loaded) return;
+  const wasRunning = player.running;
+  const wasAtEnd = player.atEnd;
+  player.toggle();
+  send(player.drain());
+  updatePlayButton();
+  afterToggle(wasRunning, wasAtEnd);
+}
+
+function stopPlayback() {
+  player.stop();
+  send(player.drain());
+  updatePlayButton();
+  if (rec.phase === 'recording' || rec.phase === 'paused') finishRecording();
+}
+
+function songLoadedForRecording() {
+  if (rec.phase === 'recording' || rec.phase === 'paused') {
+    // A new song abandons a recording that is still running.
+    rec.playbackEnded(0);
+    const mr = audioRec;
+    audioRec = null;
+    if (mr && mr.state !== 'inactive') { try { mr.stop(); } catch (e) { /* ignore */ } }
+    audioSends = [];
+    window.pianoroll.recordClear();
+  } else if (rec.songChanged() === 'clear') {
+    window.pianoroll.recordClear();
+  }
+  renderRecorder();
+}
+
+async function downloadRecording() {
+  try {
+    if (window.pianoroll && window.pianoroll.recordSave) {
+      const res = await window.pianoroll.recordSave();
+      if (res && res.ok) status('Saved ' + res.path, true);
+      else if (res && res.error) status(res.error);
+    }
+  } catch (e) {
+    status('Could not save the recording: ' + (e.message || e));
+  }
+}
+
+function wireRecorder() {
+  $('record').addEventListener('click', () => { rec.clickRecord(); renderRecorder(); });
+  $('modeAudio').addEventListener('click', () => { rec.setMode('audio'); renderRecorder(); });
+  $('modeVideo').addEventListener('click', () => { rec.setMode('video'); renderRecorder(); });
+  $('download').addEventListener('click', downloadRecording);
+  renderRecorder();
 }
 
 async function selfTest() {
@@ -447,8 +619,76 @@ async function demo() {
   await window.pianoroll.demoReady();
 }
 
+
+async function recordTest(spec) {
+  // Automated end-to-end check: pick the shortest bundled song, arm recording in
+  // the requested mode, press Play, and let it run to the natural end.
+  const [mode, folder, file, tempo] = spec.split('|');
+  const result = { mode, errors };
+  try {
+    $('folder').value = folder;
+    await chooseFolder(false);
+    $('songfile').value = file;
+    await loadSelected();
+    if (tempo) { $('tempo').value = tempo; $('tempo').dispatchEvent(new Event('input')); }
+    if (mode === 'audio') $('modeAudio').click(); else $('modeVideo').click();
+    $('record').click();
+    result.armed = rec.armed;
+    result.song = player.songName;
+    result.songEnd = player.songEnd;
+    $('play').click();
+    const t0 = performance.now();
+    let sawRecording = false, sawPause = false;
+    while (performance.now() - t0 < 240000) {
+      await new Promise((r) => setTimeout(r, 200));
+      if (rec.phase === 'recording') sawRecording = true;
+      if (!sawPause && sawRecording && performance.now() - t0 > 6000 && rec.phase === 'recording') {
+        // exercise pause/resume once
+        $('play').click();
+        await new Promise((r) => setTimeout(r, 1500));
+        result.pausedPhase = rec.phase;
+        $('play').click();
+        sawPause = true;
+      }
+      if (sawPause && (rec.phase === 'ready' || rec.phase === 'idle') && !player.running && player.atEnd) break;
+      if (spec.includes('|stop') && performance.now() - t0 > 8000) break;
+    }
+    result.sawRecording = sawRecording;
+    result.phase = rec.phase;
+    result.atEnd = player.atEnd;
+    result.last = window.__pianorollLastRecording || null;
+    result.downloadVisible = !$('download').hidden;
+    result.downloadLabel = $('download').textContent;
+    result.wallSec = (performance.now() - t0) / 1000;
+    if (spec.includes('|stop')) {
+      // early Stop check: stop 8 s in, before the song ends
+      while (performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 100));
+      $('stop').click();
+      const t1 = performance.now();
+      while (rec.phase !== 'ready' && performance.now() - t1 < 60000) await new Promise((r) => setTimeout(r, 100));
+      result.stoppedEarly = true;
+      result.phase = rec.phase;
+      result.last = window.__pianorollLastRecording || null;
+      result.downloadVisible = !$('download').hidden;
+      result.downloadLabel = $('download').textContent;
+    }
+    if (spec.includes('|save')) {
+      // Download check: click Download, which opens the native Save dialog.
+      result.phase = rec.phase;
+      $('download').click();
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    const target = params.get('recordout');
+    if (target) result.copied = await window.pianoroll.recordTestCopy(target);
+  } catch (e) {
+    result.exception = String((e && e.stack) || e);
+  }
+  await window.pianoroll.recordTestDone(result);
+}
+
 async function main() {
   wireUI();
+  wireRecorder();
   wireKeys();
   resize();
   new ResizeObserver(resize).observe($('viewWrap'));
@@ -458,6 +698,7 @@ async function main() {
   requestAnimationFrame(frame);
   if (SMOKE) selfTest();
   else if (DEMO) demo();
+  else if (RECORD_TEST) recordTest(RECORD_TEST);
 }
 
 main();
