@@ -42,3 +42,15 @@ S3 bucket). Most files are public domain piano rolls and scores published in 193
 earlier, from pianorollmusic.org and the Mutopia Project. A few older files that were in
 the library before it was regrouped may not be public domain (GoNetLogo lists Mister
 Sandman, All American Girl, Shuffle Off To Buffalo, The Old Piano Roll Blues, and N64 Love).
+
+## FFmpeg (via ffmpeg-static)
+
+The built app bundles a static FFmpeg binary via
+[ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) (package version 5.3.0,
+binary release `b6.1.1`), unpacked alongside `app.asar` and invoked as a separate
+subprocess to encode MP4 (H.264/AAC) and MP3 recordings.
+
+- FFmpeg: https://ffmpeg.org/
+- Static binary build & release info: https://github.com/eugeneware/ffmpeg-static
+- License: GNU General Public License, version 3 (GPL-3.0), per the bundled static build's
+  configuration (including GPL-licensed codecs such as x264)
