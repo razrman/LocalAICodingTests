@@ -22,6 +22,7 @@ Desktop extras:
 - **File > Open MIDI File…** (Cmd+O), drag and drop onto the roll, double-click a .mid in Finder (the app registers .mid, .midi and .kar), and File > Open Recent.
 - **Seek bar**, Stop (rewind), and Back/Forward 5 seconds (Cmd+Left/Right). Space plays or pauses.
 - **Clickable keyboard**: click a key to play it with the selected instrument (piano when "from file").
+- **Record MP4 / MP3**: pick **Video (MP4)** (records the whole window with synced H.264/AAC sound) or **Audio (MP3)** (192 kbps MP3), click the red-square **Record** button to arm recording, then press **Play**. Recording follows Pause/Resume and stops automatically at the end of the song (or when you click **Stop**), showing a **Download MP4** / **Download MP3** button to save the file.
 
 ## Run it
 
@@ -64,6 +65,7 @@ renderer/          index.html, styles.css, app.js (UI, drawing, keyboard)
 src/midi.js        Standard MIDI File parser (port of GoNetLogo smf.go and the midi extension)
 src/engine.js      the PianorollV2 player (port of the model's procedures)
 src/instruments.js General MIDI program names
+src/recording.js   recording state machine and filename/dimension helpers
 src/vendor/        GoNetLogo's sound.ts and soundfont.ts, unchanged (bundled with esbuild)
 assets/midi/       the song library and its manifests
 scripts/           renderer build, soundfont fetch, Windows build, smoke test, icon, ad-hoc signing
@@ -79,4 +81,4 @@ test/              node --test suites
 
 ## License
 
-GPL-2.0, the same as GoNetLogo, because the sound engine and the parser are taken from it. See LICENSE and THIRD_PARTY.md for the soundfont (MIT) and the MIDI files.
+GPL-2.0, the same as GoNetLogo, because the sound engine and the parser are taken from it. See LICENSE and THIRD_PARTY.md for the soundfont (MIT), the MIDI files, and the bundled FFmpeg binary (GPL-3.0, via ffmpeg-static, invoked as a separate subprocess).

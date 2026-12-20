@@ -416,6 +416,7 @@ export function createMaster(ctx: AudioContext): MasterBus {
   wet.connect(ctx.destination)
   dry.gain.setValueAtTime(1, ctx.currentTime)
   wet.gain.setValueAtTime(0, ctx.currentTime)
+  masterTaps.set(ctx, [dry, wet])
   return {
     input,
     setReverb(on: boolean, level: number) {
@@ -424,6 +425,26 @@ export function createMaster(ctx: AudioContext): MasterBus {
       wet.gain.setTargetAtTime(amount, ctx.currentTime, 0.05)
     },
   }
+}
+
+// Recording tap: the dry and wet (reverb) outputs of each master bus, so a
+// recording hears exactly what the speakers play. Connecting a tap does not
+// change normal playback.
+const masterTaps = new WeakMap<AudioContext, AudioNode[]>()
+let recordDest: MediaStreamAudioDestinationNode | null = null
+let recordCtx: AudioContext | null = null
+
+export function recordingStream(): MediaStream | null {
+  if (typeof window === 'undefined') return null
+  const ctx = sharedAudio()
+  if (!ctx) return null
+  busFor(ctx)
+  if (!recordDest || recordCtx !== ctx) {
+    recordDest = ctx.createMediaStreamDestination()
+    recordCtx = ctx
+    for (const node of masterTaps.get(ctx) ?? []) node.connect(recordDest)
+  }
+  return recordDest.stream
 }
 
 function busFor(ctx: AudioContext): MasterBus {

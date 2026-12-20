@@ -14,6 +14,15 @@
     <button id="stop" class="btn" title="Stop and rewind">&#9632; Stop</button>
     <button id="open" class="btn" title="Open a MIDI file (Cmd+O)">Open MIDI…</button>
   </div>
+  <div class="recorder" aria-label="Recording">
+    <div class="modeswitch" role="radiogroup" aria-label="Recording format">
+      <button id="modeAudio" class="mode" role="radio" aria-checked="false" title="Record audio only as MP3">Audio <small>MP3</small></button>
+      <button id="modeVideo" class="mode on" role="radio" aria-checked="true" title="Record the whole window with sound as MP4">Video <small>MP4</small></button>
+    </div>
+    <button id="record" class="btn recbtn" aria-pressed="false" title="Arm recording: recording starts when you press Play and ends when the song ends"><span class="recsquare"></span><span id="recordLabel">Record</span></button>
+    <span id="recStatus" class="recstatus" hidden><span class="recdot"></span><span id="recText"></span></span>
+    <button id="download" class="btn download" hidden title="Save the recording">Download MP4</button>
+  </div>
   <div id="songname" class="songname">(no song)</div>
 </header>
 <div class="layout">
@@ -62,7 +71,8 @@
     <div class="lower">
       <div class="monitor tracks"><span>tracks</span><div id="tracks" class="tracklist">(no song)</div></div>
       <div class="note">Pick a folder and a file to load it, or open your own MIDI file. Play runs until the last note ends, then stops; play again to restart.
-Each track with notes is one line, in that track's color. Click the keyboard to play a note. Space plays or pauses.</div>
+Each track with notes is one line, in that track's color. Click the keyboard to play a note. Space plays or pauses.
+To record, choose Audio (MP3) or Video (MP4), click Record (red square) to arm it, and press Play; recording finishes when the song ends (or on Stop) and shows a Download button.</div>
     </div>
   </section>
 </div>

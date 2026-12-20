@@ -8,6 +8,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, shell } = requ
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const recorder = require('./recorder-main');
 
 const ROOT = __dirname;
 const ALLOWED = ['renderer', 'gen', 'assets'];
@@ -135,7 +136,7 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
-  const q = smokeOut ? '?smoke=1' : shotOut ? '?demo=1' : '';
+  const q = smokeOut ? '?smoke=1' : process.env.PIANOROLL_RECORD_TEST ? '?recordtest=' + encodeURIComponent(process.env.PIANOROLL_RECORD_TEST) + '&recordout=' + encodeURIComponent(process.env.PIANOROLL_RECORD_OUT || '') : shotOut ? '?demo=1' : '';
   win.loadURL('app://pianoroll/renderer/index.html' + q);
   win.webContents.on('did-finish-load', () => {
     const files = pendingOpen;
@@ -158,6 +159,7 @@ function createWindow() {
 }
 
 ipcMain.handle('open-midi', () => openDialog());
+recorder.register(ipcMain, () => win);
 
 ipcMain.handle('smoke-result', async (_e, result) => {
   if (!smokeOut) return;
@@ -186,6 +188,17 @@ app.whenReady().then(() => {
     if (/\.(mid|midi|kar|smf)$/i.test(arg) && fs.existsSync(arg)) sendOpen(path.resolve(arg));
   }
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+
+// Record test: the renderer reports its result here.
+ipcMain.handle('record-test-done', async (_e, result) => {
+  const out = process.env.PIANOROLL_RECORD_RESULT;
+  if (out) fs.writeFileSync(out, JSON.stringify(result, null, 2));
+  if (shotOut && win) {
+    const img = await win.webContents.capturePage();
+    fs.writeFileSync(shotOut, img.toPNG());
+  }
+  setTimeout(() => app.quit(), 100);
 });
 
 app.on('window-all-closed', () => app.quit());
