@@ -1,5 +1,5 @@
 // Pianoroll renderer: UI, drawing, and sound. Bundled by scripts/build-renderer.js.
-import { playFrameSounds, silenceSounds, recordingStream } from '../src/vendor/sound.ts';
+import { playFrameSounds, silenceSounds, recordingStream, recordingAudioContext, startRecordingKeepAlive, stopRecordingKeepAlive } from '../src/vendor/sound.ts';
 import * as R from '../src/recording.js';
 import { parseSoundfont } from '../src/vendor/soundfont.ts';
 import { parse } from '../src/midi.js';
@@ -403,8 +403,30 @@ function frame() {
 const rec = R.createRecordState('video');
 let audioRec = null; // MediaRecorder for the WebAudio master output
 let audioSends = [];
+let audioChain = Promise.resolve();
 let recClock = { active: 0, since: null };
 let recBusyFinishing = false;
+
+// Sync clock samples: recorded time (wall clock minus pauses) against the
+// AudioContext clock. While the context is suspended its clock stops and
+// MediaRecorder drops that time; the main process puts the missing silence back.
+// seg changes on every pause/resume, so paused time is not mistaken for a gap.
+let syncSamples = [];
+let syncSeg = 0;
+let syncTimer = null;
+function sampleSyncClock() {
+  const ctx = recordingAudioContext();
+  if (!ctx) return;
+  syncSamples.push({ rec: recElapsed(), ctx: ctx.currentTime, seg: syncSeg });
+}
+function startSyncClock() {
+  stopSyncClock();
+  syncTimer = setInterval(sampleSyncClock, 25);
+}
+function stopSyncClock() {
+  if (syncTimer) clearInterval(syncTimer);
+  syncTimer = null;
+}
 
 function recElapsed() { return recClock.active + (recClock.since != null ? performance.now() / 1000 - recClock.since : 0); }
 
@@ -448,10 +470,21 @@ async function startRecording() {
     const mime = pickAudioMime();
     audioRec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 192000 } : undefined);
     audioRec.ondataavailable = (e) => {
-      if (e.data && e.data.size) audioSends.push(e.data.arrayBuffer().then((b) => window.pianoroll.recordAudio(new Uint8Array(b))));
+      if (e.data && e.data.size) {
+        const blob = e.data;
+        audioChain = audioChain.then(() => blob.arrayBuffer()).then((b) => window.pianoroll.recordAudio(new Uint8Array(b))).catch(() => {});
+        audioSends.push(audioChain);
+      }
     };
+    startRecordingKeepAlive();
+    const rctx = recordingAudioContext();
+    if (rctx && rctx.state !== 'running') { try { await rctx.resume(); } catch (e) { /* ignore */ } }
     await window.pianoroll.recordStart({ mode: rec.recordedMode, songName: player.songName });
     audioRec.start(250);
+    syncSamples = [];
+    syncSeg = 0;
+    sampleSyncClock();
+    startSyncClock();
   } catch (e) {
     status('Could not start recording: ' + (e.message || e));
   }
@@ -459,6 +492,9 @@ async function startRecording() {
 }
 
 function pauseRecording() {
+  sampleSyncClock();
+  stopSyncClock();
+  syncSeg++;
   if (audioRec && audioRec.state === 'recording') audioRec.pause();
   recClock.active = recElapsed();
   recClock.since = null;
@@ -468,8 +504,11 @@ function pauseRecording() {
 
 function resumeRecording() {
   if (audioRec && audioRec.state === 'paused') audioRec.resume();
+  syncSeg++;
   recClock.since = performance.now() / 1000;
   window.pianoroll.recordResume();
+  sampleSyncClock();
+  startSyncClock();
   renderRecorder();
 }
 
@@ -477,6 +516,8 @@ async function finishRecording() {
   if (recBusyFinishing) return;
   recBusyFinishing = true;
   const recordedSec = recElapsed();
+  sampleSyncClock();
+  stopSyncClock();
   recClock.since = null;
   const action = rec.playbackEnded(recordedSec);
   const mr = audioRec;
@@ -488,10 +529,14 @@ async function finishRecording() {
   audioSends = [];
   if (action === 'discard') {
     await window.pianoroll.recordDiscard();
+    syncSamples = [];
+    stopRecordingKeepAlive();
     status('Recording was too short, so nothing was saved.', true);
   } else if (action === 'finalize') {
     renderRecorder();
-    const res = await window.pianoroll.recordFinish({});
+    const res = await window.pianoroll.recordFinish({ sync: syncSamples });
+    syncSamples = [];
+    stopRecordingKeepAlive();
     rec.finalized(!!(res && res.ok));
     if (res && res.ok) status(res.name + ' is ready. Click Download ' + R.extensionFor(res.mode).toUpperCase() + '.', true);
     else status('Could not make the recording: ' + ((res && res.error) || 'unknown error'));
@@ -540,6 +585,9 @@ function songLoadedForRecording() {
     audioRec = null;
     if (mr && mr.state !== 'inactive') { try { mr.stop(); } catch (e) { /* ignore */ } }
     audioSends = [];
+    syncSamples = [];
+    stopSyncClock();
+    stopRecordingKeepAlive();
     window.pianoroll.recordClear();
   } else if (rec.songChanged() === 'clear') {
     window.pianoroll.recordClear();

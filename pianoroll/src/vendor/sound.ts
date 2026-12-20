@@ -447,6 +447,52 @@ export function recordingStream(): MediaStream | null {
   return recordDest.stream
 }
 
+// The AudioContext used for playback and recording (may be null before any sound).
+export function recordingAudioContext(): AudioContext | null {
+  return audio
+}
+
+// Keep the recording timeline continuous. While the AudioContext is suspended its
+// clock stops, and Chromium's MediaStreamAudioDestinationNode then delivers no
+// samples, so MediaRecorder leaves that time out and everything after it moves
+// earlier. A silent ConstantSourceNode keeps the recording destination fed, and
+// resuming at once after an unexpected suspend keeps any gap tiny. Neither is
+// connected to the speakers.
+let keepAlive: ConstantSourceNode | null = null
+let keepAliveCtx: AudioContext | null = null
+let keepAliveOn = false
+let resumeHookCtx: AudioContext | null = null
+
+function resumeIfRecording(): void {
+  const ctx = audio
+  if (keepAliveOn && ctx && (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted')) void ctx.resume()
+}
+
+export function startRecordingKeepAlive(): void {
+  if (typeof window === 'undefined') return
+  const stream = recordingStream()
+  const ctx = audio
+  if (!stream || !ctx || !recordDest) return
+  keepAliveOn = true
+  if (resumeHookCtx !== ctx) {
+    resumeHookCtx = ctx
+    ctx.addEventListener('statechange', resumeIfRecording)
+  }
+  if (ctx.state !== 'running') void ctx.resume()
+  if (!keepAlive || keepAliveCtx !== ctx) {
+    try { keepAlive?.stop() } catch (e) { /* already stopped */ }
+    keepAlive = ctx.createConstantSource()
+    keepAlive.offset.value = 0
+    keepAlive.connect(recordDest)
+    keepAliveCtx = ctx
+    keepAlive.start()
+  }
+}
+
+export function stopRecordingKeepAlive(): void {
+  keepAliveOn = false
+}
+
 function busFor(ctx: AudioContext): MasterBus {
   if (!master || masterCtx !== ctx) {
     masterCtx = ctx

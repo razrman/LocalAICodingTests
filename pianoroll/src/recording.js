@@ -66,6 +66,86 @@ function ffmpegArgs(opts) {
     outFile];
 }
 
+
+// Audio/video sync repair.
+//
+// While the AudioContext is suspended, MediaRecorder receives no samples and the
+// suspended time is missing from the recorded audio, so later sound moves
+// earlier than the picture. The renderer samples two clocks while recording:
+// the recorded time (wall clock minus pauses) and the AudioContext time. When
+// the context clock falls behind, that span was dropped. audioGaps turns the
+// samples into the missing spans [{ at, dur }] (at = seconds in the recorded
+// audio where the silence belongs). Samples: [{ rec, ctx, seg }], seg changes on
+// every pause/resume so paused time (which MediaRecorder also leaves out, on
+// purpose) is never counted.
+const GAP_MIN_SEC = 0.015;
+
+function audioGaps(samples, minGap = GAP_MIN_SEC) {
+  const gaps = [];
+  if (!Array.isArray(samples)) return gaps;
+  let prev = null;
+  let pos = 0; // seconds of audio captured so far
+  let deficit = 0; // recorded time minus captured audio time, cumulative
+  let placed = 0; // silence already scheduled
+  for (const s of samples) {
+    if (!s || !Number.isFinite(s.rec) || !Number.isFinite(s.ctx)) { prev = null; continue; }
+    if (prev && s.seg === prev.seg) {
+      const dRec = s.rec - prev.rec;
+      const dCtx = Math.max(0, s.ctx - prev.ctx);
+      if (dRec > 0) {
+        deficit += dRec - dCtx;
+        pos += dCtx;
+        // Insert once the missing time grows past minGap, so clock jitter
+        // (a few ms) never adds silence, but many tiny stalls still add up.
+        if (deficit - placed >= minGap) {
+          const dur = deficit - placed;
+          const last = gaps[gaps.length - 1];
+          if (last && Math.abs(last.at - pos) < 0.002) last.dur += dur;
+          else gaps.push({ at: pos, dur });
+          placed += dur;
+        }
+      }
+    }
+    prev = s;
+  }
+  return gaps;
+}
+
+// insertSilenceWav inserts silent spans into a 16-bit PCM WAV file (Buffer).
+// gaps: [{ at, dur }] in seconds of the audio timeline (before insertion).
+function insertSilenceWav(wav, gaps) {
+  if (!gaps || !gaps.length) return wav;
+  if (wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') throw new Error('not a WAV file');
+  let pos = 12, fmt = null, dataOff = -1, dataLen = 0;
+  while (pos + 8 <= wav.length) {
+    const id = wav.toString('ascii', pos, pos + 4);
+    const len = wav.readUInt32LE(pos + 4);
+    if (id === 'fmt ') fmt = { channels: wav.readUInt16LE(pos + 10), rate: wav.readUInt32LE(pos + 12), bits: wav.readUInt16LE(pos + 22) };
+    if (id === 'data') { dataOff = pos + 8; dataLen = Math.min(len, wav.length - dataOff); break; }
+    pos += 8 + len + (len & 1);
+  }
+  if (!fmt || dataOff < 0 || fmt.bits !== 16) throw new Error('unsupported WAV format');
+  const frame = fmt.channels * 2;
+  const frames = Math.floor(dataLen / frame);
+  const sorted = gaps.slice().sort((a, b) => a.at - b.at);
+  const parts = [wav.subarray(0, dataOff)];
+  let cursor = 0;
+  for (const g of sorted) {
+    const at = Math.max(cursor, Math.min(frames, Math.round(g.at * fmt.rate)));
+    const n = Math.max(0, Math.round(g.dur * fmt.rate));
+    parts.push(wav.subarray(dataOff + cursor * frame, dataOff + at * frame));
+    parts.push(Buffer.alloc(n * frame));
+    cursor = at;
+  }
+  parts.push(wav.subarray(dataOff + cursor * frame, dataOff + frames * frame));
+  const body = Buffer.concat(parts.slice(1));
+  const head = Buffer.from(wav.subarray(0, dataOff));
+  head.writeUInt32LE(body.length, dataOff - 4);
+  const out = Buffer.concat([head, body, wav.subarray(dataOff + dataLen)]);
+  out.writeUInt32LE(out.length - 8, 4);
+  return out;
+}
+
 // createRecordState is the small state machine behind the Record button.
 // armed: whether the Record button is on (the next Play records).
 // phase: idle | recording | paused | finalizing | ready
@@ -130,5 +210,5 @@ function createRecordState(initialMode = 'video') {
   };
 }
 
-const api = { MIN_RECORDING_SEC, safeFileStem, extensionFor, defaultFileName, evenSize, formatClock, concatList, ffmpegArgs, createRecordState };
+const api = { MIN_RECORDING_SEC, safeFileStem, extensionFor, defaultFileName, evenSize, formatClock, concatList, ffmpegArgs, createRecordState, audioGaps, insertSilenceWav, GAP_MIN_SEC };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

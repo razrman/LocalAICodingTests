@@ -126,9 +126,19 @@ async function finishCapture(opts) {
   }
   try {
     await Promise.all(s.writes);
-    const audioFile = path.join(s.dir, 'audio.webm');
+    let audioFile = path.join(s.dir, 'audio.webm');
     fs.writeFileSync(audioFile, Buffer.concat(s.audioParts));
     if (!s.audioParts.length) throw new Error('No audio was captured.');
+    // Put back silence that MediaRecorder left out while the AudioContext was
+    // suspended, so the sound stays lined up with the picture.
+    const gaps = R.audioGaps(opts && opts.sync);
+    if (gaps.length) {
+      const rawWav = path.join(s.dir, 'audio.wav');
+      const fixedWav = path.join(s.dir, 'audio-synced.wav');
+      await runFfmpeg(['-hide_banner', '-nostdin', '-y', '-i', audioFile, '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', rawWav]);
+      fs.writeFileSync(fixedWav, R.insertSilenceWav(fs.readFileSync(rawWav), gaps));
+      audioFile = fixedWav;
+    }
     const ext = R.extensionFor(s.mode);
     const outFile = path.join(s.dir, R.defaultFileName(s.name, s.mode));
     let args;
