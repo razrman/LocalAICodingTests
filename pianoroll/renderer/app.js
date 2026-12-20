@@ -233,7 +233,7 @@ function wireUI() {
     else if (action === 'stop') stopPlayback();
     else if (action === 'back') seekBy(-5);
     else if (action === 'forward') seekBy(5);
-    else if (action === 'about') status('Songs: public domain piano rolls and scores (1930 or earlier). Sounds: FluidR3 GM soundfont (MIT, Frank Wen). Pianoroll is a port of GoNetLogo PianorollV2.', true);
+    else if (action === 'about') status('Songs: public domain piano rolls and scores (1930 or earlier). Sounds: FluidR3 GM soundfont (MIT, Frank Wen). Recording: FFmpeg via ffmpeg-static (GPL-3.0). Pianoroll is a port of GoNetLogo PianorollV2.', true);
   });
   window.pianoroll.onOpenFile(openedFile);
   const wrap = $('viewWrap');
