@@ -1,6 +1,6 @@
 {
   "name": "pianoroll",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Standalone falling-note MIDI player: a self-contained Electron port of GoNetLogo's PianorollV2",
   "main": "main.js",
   "license": "GPL-2.0-only",
