@@ -129,3 +129,68 @@ test('the format switch changes mode when not recording', () => {
   assert.equal(s.setMode('other'), false);
   assert.equal(s.setMode('video'), true);
 });
+
+// ----- audio/video sync repair -----
+function clockSamples(fn, seconds, seg = 0, step = 0.025) {
+  const out = [];
+  for (let t = 0; t <= seconds + 1e-9; t += step) out.push({ rec: t, ctx: fn(t), seg });
+  return out;
+}
+
+test('sync: no gaps when the audio clock keeps up with the recorded time', () => {
+  assert.deepEqual(R.audioGaps(clockSamples((t) => 12.5 + t, 5)), []);
+});
+
+test('sync: a suspended AudioContext at the start is a leading gap at 0', () => {
+  const gaps = R.audioGaps(clockSamples((t) => (t < 3 ? 0 : t - 3), 6));
+  assert.equal(gaps.length, 1);
+  assert.ok(Math.abs(gaps[0].at) < 1e-6, 'gap at ' + gaps[0].at);
+  assert.ok(Math.abs(gaps[0].dur - 3) < 0.03, 'gap dur ' + gaps[0].dur);
+});
+
+test('sync: a suspend in the middle is placed where the audio stopped', () => {
+  const gaps = R.audioGaps(clockSamples((t) => (t < 2 ? t : t < 3 ? 2 : t - 1), 5));
+  assert.equal(gaps.length, 1);
+  assert.ok(Math.abs(gaps[0].at - 2) < 0.03, 'gap at ' + gaps[0].at);
+  assert.ok(Math.abs(gaps[0].dur - 1) < 0.03, 'gap dur ' + gaps[0].dur);
+});
+
+test('sync: paused time (new segment, recorded time frozen) is not treated as a gap', () => {
+  const a = clockSamples((t) => t, 2, 0);
+  const b = clockSamples((t) => 3.5 + t, 2, 2).map((x) => ({ ...x, rec: 2 + x.rec }));
+  assert.deepEqual(R.audioGaps([...a, ...b]), []);
+});
+
+test('sync: tiny clock jitter is ignored and bad input is safe', () => {
+  const s = clockSamples((t) => t, 1).map((x, i) => (i === 10 ? { ...x, ctx: x.ctx - 0.01 } : x));
+  assert.deepEqual(R.audioGaps(s), []);
+  assert.deepEqual(R.audioGaps(null), []);
+  assert.deepEqual(R.audioGaps([null, { rec: 1 }, { rec: NaN, ctx: 1 }]), []);
+});
+
+function makeWav(frames, channels = 2, rate = 48000) {
+  const data = Buffer.alloc(frames * channels * 2);
+  for (let i = 0; i < frames; i++) for (let c = 0; c < channels; c++) data.writeInt16LE(((i % 200) - 100) * 100, (i * channels + c) * 2);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVE', 8);
+  h.write('fmt ', 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(channels, 22);
+  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * channels * 2, 28); h.writeUInt16LE(channels * 2, 32); h.writeUInt16LE(16, 34);
+  h.write('data', 36); h.writeUInt32LE(data.length, 40);
+  return Buffer.concat([h, data]);
+}
+
+test('sync: silence is inserted into a WAV at the gap and the header sizes are updated', () => {
+  const wav = makeWav(48000);
+  const out = R.insertSilenceWav(wav, [{ at: 0, dur: 3 }]);
+  assert.equal(out.length, 44 + 48000 * 4 * 4);
+  assert.equal(out.readUInt32LE(4), out.length - 8);
+  assert.equal(out.readUInt32LE(40), 48000 * 4 * 4);
+  assert.ok(out.subarray(44, 44 + 3 * 48000 * 4).every((b) => b === 0));
+  assert.ok(out.subarray(44 + 3 * 48000 * 4).equals(wav.subarray(44)));
+  const mid = R.insertSilenceWav(wav, [{ at: 0.5, dur: 1 }]);
+  assert.equal(mid.readUInt32LE(40), 2 * 48000 * 4);
+  assert.ok(mid.subarray(44, 44 + 24000 * 4).equals(wav.subarray(44, 44 + 24000 * 4)));
+  assert.ok(mid.subarray(44 + 24000 * 4, 44 + 72000 * 4).every((b) => b === 0));
+  assert.ok(mid.subarray(44 + 72000 * 4).equals(wav.subarray(44 + 24000 * 4)));
+  assert.equal(R.insertSilenceWav(wav, []), wav);
+});
