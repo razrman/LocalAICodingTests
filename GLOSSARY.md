@@ -95,6 +95,10 @@ The test harness lives in `~/Projects/llm-test` on the Mac mini M5 Pro.
 | **Hold reauthorization** | Policy for auctions longer than a rail's hold window (Stripe about 7 days, X Pay 14 days): a background task replaces a hold nearing expiry with a fresh one instead of limiting auction length. | refresh_expiring_holds |
 | **WithdrawBid / CancelAuction** | Program instructions the platform uses to record a banned buyer's bid withdrawal or a banned seller's auction cancellation on-chain. If the draw lands on a withdrawn bid, the next eligible bidder is promoted. | programs/aucc_auction/src/processor.rs |
 | **Verify on Solana** | Button and modal on each bid view showing bid records, explorer links, the commitment, the revealed seed and the recomputed winner. Data from GET /api/listings/{pda}/verify. Explorer cluster comes from SOLANA_CLUSTER (localnet, devnet, mainnet). | web/app.js |
+| **Devnet dev** | AUCC dev on Solana devnet instead of a local validator (branch feat/dev-devnet). Uses dev's own devnet program Cvb5W1uK...; the POC on the Mac mini stays on localnet. | aucc-systems config/dev.env, docs/RECORD_ONLY_CHAIN.md |
+| **Helius drop-in** | If SSM /aucc/dev/HELIUS_API_KEY exists, the server builds the Helius devnet RPC URL from it; otherwise it uses the public devnet RPC. The key is redacted in logs. | backend/src/lib.rs resolve_solana_rpc_url |
+| **PDA remap** | Startup step that re-derives listing PDAs when the program id changes (listing PDAs depend on the program id), renaming listings and all listing_pda references in one transaction. | backend/src/catalog.rs remap_listing_pdas_for_program |
+| **Devnet deployer** | Upgrade authority and fee payer for dev's devnet program, 5sDFKmJa.... Its keypair is in SSM /aucc/dev/SOLANA_DEVNET_DEPLOYER_KEYPAIR. | scripts/deploy-devnet-program.sh |
 
 ## Machines
 
