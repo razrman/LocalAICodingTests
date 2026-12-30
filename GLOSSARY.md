@@ -85,6 +85,17 @@ The test harness lives in `~/Projects/llm-test` on the Mac mini M5 Pro.
 | **AppScheme** | The private `app://pianoroll/` scheme the window loads from, so `fetch()` can read the bundled MIDI files and sample banks offline. | `pianoroll/main.js` |
 | **PrSmoke** | `npm run test:smoke` (or `test:smoke:app` for the built .app): launches the app, plays 3 s of the first library song and checks that it ran with no errors, drew bars and decoded a sample. | `pianoroll/scripts/smoke.js` |
 
+## AUCC auctions (razrman/aucc-systems)
+
+| Term | Meaning | Where / details |
+|---|---|---|
+| **Record-only chain** | AUCC's Solana design where the chain is a public record only: bids and sales are stored with US-cent amounts, the payment rail and a hold reference hash, plus the draw commitment, reveal and result. No AUCC token and no money on-chain; dollars move only on the payment rails. | docs/RECORD_ONLY_CHAIN.md, programs/aucc_auction/ |
+| **PaymentRail** | Backend trait for payment processors: authorize (hold), capture, release (void), refund, payout, reauthorize. Implemented by StripeRail (stripe_sim) and XPayRail (xpay_sim, modeled on the X Pay merchant API); RealXPay is a disabled stub; PayPal is backlog. | backend/src/payment_rails.rs |
+| **Hold ref hash** | SHA-256 of "<rail>:<payment hold id>", stored on-chain with each bid so anyone can confirm a hold existed without seeing the processor's id. | payment_holds table (migration 018) |
+| **Hold reauthorization** | Policy for auctions longer than a rail's hold window (Stripe about 7 days, X Pay 14 days): a background task replaces a hold nearing expiry with a fresh one instead of limiting auction length. | refresh_expiring_holds |
+| **WithdrawBid / CancelAuction** | Program instructions the platform uses to record a banned buyer's bid withdrawal or a banned seller's auction cancellation on-chain. If the draw lands on a withdrawn bid, the next eligible bidder is promoted. | programs/aucc_auction/src/processor.rs |
+| **Verify on Solana** | Button and modal on each bid view showing bid records, explorer links, the commitment, the revealed seed and the recomputed winner. Data from GET /api/listings/{pda}/verify. Explorer cluster comes from SOLANA_CLUSTER (localnet, devnet, mainnet). | web/app.js |
+
 ## Machines
 
 | Term | Meaning | Where / details |
